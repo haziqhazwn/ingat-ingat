@@ -29,8 +29,9 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Key routes
 
-- `/` - landing page
-- `/mak` - mum-facing home
+- `/` - mum's home screen (take a photo of a bill/letter)
+- `/result` - AI reading result for the last photo
+- `/senarai` - mum's bill list
 - `/keluarga` - family dashboard
 - `POST /api/telegram/webhook` - Telegram bot webhook
 - `POST /api/telegram/connect` - generate a Telegram deep link for a member

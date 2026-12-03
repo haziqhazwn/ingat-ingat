@@ -3,7 +3,7 @@
 import type { ButtonHTMLAttributes } from "react";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "soft";
+  variant?: "primary" | "soft" | "success";
   size?: "md" | "lg" | "xl";
 };
 
@@ -13,6 +13,7 @@ const baseStyles =
 const variantStyles = {
   primary: "bg-utama text-white shadow-md hover:bg-biru",
   soft: "bg-hijau-lembut text-teks hover:bg-hijau/30",
+  success: "bg-hijau text-white shadow-md hover:bg-hijau/90",
 } as const;
 
 const sizeStyles = {
