@@ -1,0 +1,50 @@
+import { NextResponse } from "next/server";
+import { analyzeLetter, imageToBase64 } from "@/lib/ai/analyze-letter";
+
+const MAX_FILE_BYTES = 20 * 1024 * 1024;
+
+export async function POST(request: Request) {
+  let formData: FormData;
+  try {
+    formData = await request.formData();
+  } catch {
+    return NextResponse.json(
+      { error: "Permintaan tidak sah. Sila hantar gambar sebagai FormData." },
+      { status: 400 }
+    );
+  }
+
+  const file = formData.get("image");
+  if (!(file instanceof File) || file.size === 0) {
+    return NextResponse.json(
+      { error: "Sila pilih gambar surat atau bil dahulu." },
+      { status: 400 }
+    );
+  }
+
+  if (!file.type.startsWith("image/")) {
+    return NextResponse.json(
+      { error: "Fail mesti dalam format gambar (PNG, JPEG atau WebP)." },
+      { status: 400 }
+    );
+  }
+
+  if (file.size > MAX_FILE_BYTES) {
+    return NextResponse.json(
+      { error: "Gambar terlalu besar. Had ialah 20MB." },
+      { status: 413 }
+    );
+  }
+
+  try {
+    const imageBase64 = await imageToBase64(file);
+    const result = await analyzeLetter(imageBase64);
+    return NextResponse.json(result);
+  } catch (error) {
+    console.error("Analyze letter error:", error);
+    return NextResponse.json(
+      { error: "Tidak dapat membaca surat. Sila cuba lagi." },
+      { status: 500 }
+    );
+  }
+}

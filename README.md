@@ -34,6 +34,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - `/keluarga` - family dashboard
 - `POST /api/telegram/webhook` - Telegram bot webhook
 - `POST /api/telegram/connect` - generate a Telegram deep link for a member
+- `POST /api/analyze` - AI reading of bill/letter photos (FormData, "image" field)
 
 ## Telegram webhook setup
 
