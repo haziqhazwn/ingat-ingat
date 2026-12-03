@@ -9,7 +9,7 @@ reminders, while keeping the whole family in the loop.
 
 ```bash
 npm install
-cp .env.example .env.local
+cp .env.local.example .env.local
 npm run dev
 ```
 
@@ -20,13 +20,27 @@ Open [http://localhost:3000](http://localhost:3000).
 - `app/` - Next.js App Router pages
 - `app/(mum)/` - mum-facing pages with large buttons and text
 - `app/(family)/` - family dashboard pages
+- `app/api/` - server-side API routes
 - `components/` - shared UI components
-- `lib/supabase/` - Supabase client setup (browser, server, middleware)
+- `lib/supabase/` - Supabase client setup (browser, server, admin, types)
 - `lib/telegram/` - Telegram bot utilities
 - `lib/ai/` - AI model calls
+- `supabase/migrations/` - SQL schema migrations
 
 ## Key routes
 
 - `/` - landing page
 - `/mak` - mum-facing home
 - `/keluarga` - family dashboard
+- `POST /api/telegram/webhook` - Telegram bot webhook
+- `POST /api/telegram/connect` - generate a Telegram deep link for a member
+
+## Telegram webhook setup
+
+After deploying, register the webhook once:
+
+```bash
+curl -F "url=https://<your-domain>/api/telegram/webhook" \
+  -F "secret_token=<TELEGRAM_WEBHOOK_SECRET>" \
+  https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook
+```
