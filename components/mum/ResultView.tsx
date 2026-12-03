@@ -7,9 +7,10 @@ import {
   useSyncExternalStore,
 } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Check, Loader2, TriangleAlert } from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { ms } from "date-fns/locale";
-import { TriangleAlert } from "lucide-react";
 import Button from "@/components/Button";
 import {
   getTempResultServerSnapshot,
@@ -18,7 +19,9 @@ import {
   subscribeTempResults,
   updateTempResult,
 } from "@/lib/temp-results";
+import { CATEGORY_LABELS, ITEM_CATEGORIES, guessCategory } from "@/lib/items";
 import type { AnalyzedLetter } from "@/lib/ai/analyze-letter";
+import type { ItemCategory } from "@/lib/supabase/types";
 
 type CorrectionDraft = {
   jenis: string;
@@ -26,7 +29,17 @@ type CorrectionDraft = {
   tarikh_akhir: string;
 };
 
+type SaveDraft = {
+  title: string;
+  category: ItemCategory;
+  jumlah: string;
+  tarikh_akhir: string;
+};
+
+const SAVE_ERROR_MESSAGE = "Tidak dapat menyimpan. Sila cuba lagi.";
+
 export default function ResultView({ tempId }: { tempId: string | null }) {
+  const router = useRouter();
   const getSnapshot = useCallback(() => getTempResultSnapshot(tempId), [tempId]);
   const raw = useSyncExternalStore(
     subscribeTempResults,
@@ -38,8 +51,24 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<CorrectionDraft | null>(null);
+  const [saveDraft, setSaveDraft] = useState<SaveDraft | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const [saved, setSaved] = useState(false);
 
   const letter = stored?.result ?? null;
+
+  if (saved) {
+    return (
+      <div className="flex flex-1 flex-col items-center justify-center gap-6 py-16 text-center">
+        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-hijau text-white shadow-lg">
+          <Check className="h-12 w-12" aria-hidden="true" />
+        </div>
+        <p className="text-3xl font-bold text-teks">Berjaya disimpan!</p>
+        <p className="text-xl text-teks/70">Menuju ke senarai bil...</p>
+      </div>
+    );
+  }
 
   if (raw === undefined) {
     return (
@@ -64,6 +93,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   }
 
   function startEditing() {
+    setSaveDraft(null);
     setNotice(null);
     setDraft({
       jenis: letter?.jenis ?? "",
@@ -79,6 +109,27 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   function cancelEditing() {
     setEditing(false);
     setDraft(null);
+  }
+
+  function startSaving() {
+    setEditing(false);
+    setDraft(null);
+    setNotice(null);
+    setSaveError(null);
+    setSaveDraft({
+      title: letter?.jenis ?? letter?.daripada ?? "",
+      category: guessCategory(letter?.jenis),
+      jumlah:
+        letter?.jumlah !== null && letter?.jumlah !== undefined
+          ? String(letter.jumlah)
+          : "",
+      tarikh_akhir: letter?.tarikh_akhir ?? "",
+    });
+  }
+
+  function cancelSaving() {
+    setSaveDraft(null);
+    setSaveError(null);
   }
 
   function handleCorrectionSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -101,6 +152,46 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
     setEditing(false);
     setDraft(null);
     setNotice("Pembetulan sudah disimpan.");
+  }
+
+  async function handleSaveSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!saveDraft || !letter) return;
+
+    setSaving(true);
+    setSaveError(null);
+
+    try {
+      const res = await fetch("/api/items", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          title: saveDraft.title.trim() || letter.jenis || letter.daripada,
+          category: saveDraft.category,
+          amount:
+            saveDraft.jumlah.trim() === ""
+              ? null
+              : Number(saveDraft.jumlah),
+          due_date: saveDraft.tarikh_akhir || null,
+          image_data_url: stored?.photo ?? null,
+          ai_explanation: letter,
+          confidence: letter.keyakinan,
+        }),
+      });
+      const data = (await res.json()) as { item?: unknown; error?: string };
+
+      if (!res.ok || !data.item) {
+        setSaveError(data.error ?? SAVE_ERROR_MESSAGE);
+        return;
+      }
+
+      setSaved(true);
+      setTimeout(() => router.push("/list"), 1500);
+    } catch {
+      setSaveError(SAVE_ERROR_MESSAGE);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
@@ -237,6 +328,125 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
             </Button>
           </div>
         </form>
+      ) : saveDraft ? (
+        <form
+          onSubmit={handleSaveSubmit}
+          className="space-y-6 rounded-3xl bg-white p-6 ring-1 ring-biru/10"
+        >
+          <p className="text-2xl font-bold text-teks">
+            Semak dahulu sebelum simpan
+          </p>
+
+          <div className="space-y-2">
+            <label
+              htmlFor="save-title"
+              className="block text-lg font-semibold text-teks"
+            >
+              Tajuk
+            </label>
+            <input
+              id="save-title"
+              type="text"
+              value={saveDraft.title}
+              onChange={(event) =>
+                setSaveDraft({ ...saveDraft, title: event.target.value })
+              }
+              className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor="save-category"
+              className="block text-lg font-semibold text-teks"
+            >
+              Kategori
+            </label>
+            <select
+              id="save-category"
+              value={saveDraft.category}
+              onChange={(event) =>
+                setSaveDraft({
+                  ...saveDraft,
+                  category: event.target.value as ItemCategory,
+                })
+              }
+              className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
+            >
+              {ITEM_CATEGORIES.map((category) => (
+                <option key={category} value={category}>
+                  {CATEGORY_LABELS[category]}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor="save-jumlah"
+              className="block text-lg font-semibold text-teks"
+            >
+              Jumlah (RM)
+            </label>
+            <input
+              id="save-jumlah"
+              type="number"
+              step="0.01"
+              inputMode="decimal"
+              value={saveDraft.jumlah}
+              onChange={(event) =>
+                setSaveDraft({ ...saveDraft, jumlah: event.target.value })
+              }
+              className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor="save-tarikh"
+              className="block text-lg font-semibold text-teks"
+            >
+              Tarikh akhir
+            </label>
+            <input
+              id="save-tarikh"
+              type="date"
+              value={saveDraft.tarikh_akhir}
+              onChange={(event) =>
+                setSaveDraft({ ...saveDraft, tarikh_akhir: event.target.value })
+              }
+              className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
+            />
+          </div>
+
+          {saveError && (
+            <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
+              {saveError}
+            </p>
+          )}
+
+          <div className="space-y-4">
+            <Button type="submit" variant="success" size="lg" disabled={saving}>
+              {saving ? (
+                <>
+                  <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
+                  Menyimpan...
+                </>
+              ) : (
+                "💾 Simpan"
+              )}
+            </Button>
+            <Button
+              type="button"
+              variant="soft"
+              size="lg"
+              onClick={cancelSaving}
+              disabled={saving}
+            >
+              Batal
+            </Button>
+          </div>
+        </form>
       ) : (
         <div className="space-y-4">
           <Button
@@ -246,11 +456,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
           >
             🔊 Dengar
           </Button>
-          <Button
-            variant="success"
-            size="lg"
-            onClick={() => setNotice("Ciri simpan akan datang tidak lama lagi.")}
-          >
+          <Button variant="success" size="lg" onClick={startSaving}>
             💾 Simpan
           </Button>
           <Button variant="soft" size="lg" onClick={startEditing}>

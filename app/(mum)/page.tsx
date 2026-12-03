@@ -4,18 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Camera, Loader2 } from "lucide-react";
-import { format, parseISO } from "date-fns";
-import { ms } from "date-fns/locale";
-import { createClient } from "@/lib/supabase/client";
 import { saveTempResult } from "@/lib/temp-results";
+import { formatMalayDate } from "@/lib/utils/dates";
 import type { AnalyzedLetter } from "@/lib/ai/analyze-letter";
-
-type NextDueItem = {
-  id: string;
-  title: string;
-  amount: number | null;
-  due_date: string | null;
-};
+import type { Item } from "@/lib/supabase/types";
 
 type AnalyzeResponse = AnalyzedLetter | { error: string };
 
@@ -26,24 +18,25 @@ export default function MumHomePage() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [nextItem, setNextItem] = useState<NextDueItem | null>(null);
+  const [nextItem, setNextItem] = useState<Item | null>(null);
 
   useEffect(() => {
-    async function loadNextItem() {
-      try {
-        const supabase = createClient();
-        const { data } = await supabase
-          .from("items")
-          .select("id, title, amount, due_date")
-          .neq("status", "sudah_bayar")
-          .order("due_date", { ascending: true, nullsFirst: false })
-          .limit(1);
-        setNextItem(data?.[0] ?? null);
-      } catch {
-        setNextItem(null);
-      }
-    }
-    loadNextItem();
+    let cancelled = false;
+    fetch("/api/items")
+      .then((res) => res.json())
+      .then((data: { items?: Item[] }) => {
+        if (cancelled) return;
+        const pending = (data.items ?? []).filter(
+          (item) => item.status !== "sudah_bayar"
+        );
+        setNextItem(pending[0] ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setNextItem(null);
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   async function handleFileChange(
@@ -85,9 +78,7 @@ export default function MumHomePage() {
     nextItem?.amount !== null && nextItem?.amount !== undefined
       ? `RM${nextItem.amount.toFixed(2)}`
       : null,
-    nextItem?.due_date
-      ? format(parseISO(nextItem.due_date), "d MMMM yyyy", { locale: ms })
-      : null,
+    nextItem?.due_date ? formatMalayDate(nextItem.due_date) : null,
   ].filter((part): part is string => part !== null);
 
   return (
@@ -149,7 +140,7 @@ export default function MumHomePage() {
 
       <div className="mt-auto pb-4 text-center">
         <Link
-          href="/senarai"
+          href="/list"
           className="inline-block rounded-2xl px-6 py-4 text-xl font-semibold text-utama underline-offset-4 hover:underline"
         >
           Lihat senarai bil

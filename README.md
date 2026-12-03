@@ -31,8 +31,10 @@ Open [http://localhost:3000](http://localhost:3000).
 
 - `/` - mum's home screen (take a photo of a bill/letter)
 - `/result` - AI reading result for the last photo
-- `/senarai` - mum's bill list
+- `/list` - mum's bill list grouped by status
 - `/keluarga` - family dashboard
+- `GET/POST/PATCH /api/items` - item list, create, update (by `id` in body)
+- `GET/PATCH/DELETE /api/items/[id]` - single item operations
 - `POST /api/telegram/webhook` - Telegram bot webhook
 - `POST /api/telegram/connect` - generate a Telegram deep link for a member
 - `POST /api/analyze` - AI reading of bill/letter photos (FormData, "image" field)
