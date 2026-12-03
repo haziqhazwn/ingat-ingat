@@ -1,0 +1,21 @@
+@import "tailwindcss";
+
+@theme {
+  --color-krim: #fbf7ef;
+  --color-biru: #5fa8c9;
+  --color-biru-lembut: #e3f1f8;
+  --color-hijau: #6fae7c;
+  --color-hijau-lembut: #e7f4ea;
+  --color-utama: #4a9bb8;
+  --color-teks: #3d4f58;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+body {
+  background: var(--color-krim);
+  color: var(--color-teks);
+}
