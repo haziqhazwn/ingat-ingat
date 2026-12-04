@@ -25,3 +25,12 @@ export function formatMalayDate(date: string, lang: Language = "bm"): string {
     locale: lang === "en" ? enGB : ms,
   });
 }
+
+export function formatMalayDateShort(
+  date: string,
+  lang: Language = "bm"
+): string {
+  return format(toDate(date), "d MMM yyyy", {
+    locale: lang === "en" ? enGB : ms,
+  });
+}

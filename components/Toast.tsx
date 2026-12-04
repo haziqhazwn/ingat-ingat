@@ -11,14 +11,25 @@ import {
 
 type ToastType = "success" | "error";
 
+export type ToastAction = {
+  label: string;
+  onClick: () => void;
+};
+
 type ToastData = {
   id: number;
   message: string;
   type: ToastType;
+  action?: ToastAction;
 };
 
 type ToastContextValue = {
-  showToast: (message: string, type?: ToastType, durationMs?: number) => void;
+  showToast: (
+    message: string,
+    type?: ToastType,
+    durationMs?: number,
+    action?: ToastAction
+  ) => void;
 };
 
 const ToastContext = createContext<ToastContextValue | null>(null);
@@ -36,10 +47,15 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
   const counterRef = useRef(0);
 
   const showToast = useCallback(
-    (message: string, type: ToastType = "success", durationMs = 3500) => {
+    (
+      message: string,
+      type: ToastType = "success",
+      durationMs = 3500,
+      action?: ToastAction
+    ) => {
       const id = counterRef.current + 1;
       counterRef.current = id;
-      setToasts((prev) => [...prev, { id, message, type }]);
+      setToasts((prev) => [...prev, { id, message, type, action }]);
 
       window.setTimeout(() => {
         setToasts((prev) => prev.filter((toast) => toast.id !== id));
@@ -47,6 +63,10 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
     },
     []
   );
+
+  const dismissToast = useCallback((id: number) => {
+    setToasts((prev) => prev.filter((toast) => toast.id !== id));
+  }, []);
 
   return (
     <ToastContext.Provider value={{ showToast }}>
@@ -58,13 +78,31 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`max-w-md rounded-2xl px-5 py-3 text-center text-base font-semibold shadow-lg ${
+            className={`pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl px-5 py-3 text-base font-semibold shadow-lg ${
               toast.type === "success"
-                ? "bg-hijau text-white"
+                ? "bg-hijau-tua text-white"
                 : "bg-amber-50 text-amber-900 ring-1 ring-amber-300"
             }`}
           >
-            {toast.message}
+            <span
+              className={
+                toast.action ? "flex-1 text-left" : "text-center"
+              }
+            >
+              {toast.message}
+            </span>
+            {toast.action && (
+              <button
+                type="button"
+                onClick={() => {
+                  toast.action?.onClick();
+                  dismissToast(toast.id);
+                }}
+                className="shrink-0 rounded-xl bg-white px-4 py-2 text-base font-bold text-hijau-tua transition-colors hover:bg-krim focus-visible:ring-3 focus-visible:ring-white/60"
+              >
+                {toast.action.label}
+              </button>
+            )}
           </div>
         ))}
       </div>

@@ -11,6 +11,8 @@ import {
   Inbox,
   Lightbulb,
   Loader2,
+  Square,
+  Volume2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import SkeletonList from "@/components/SkeletonList";
@@ -19,7 +21,7 @@ import { categoryLabel } from "@/lib/items";
 import { useLanguage } from "@/lib/i18n";
 import { buildItemSpeechText } from "@/lib/speech";
 import { useSpeech } from "@/lib/use-speech";
-import { daysUntil, formatMalayDate, isOverdue } from "@/lib/utils/dates";
+import { daysUntil, formatMalayDateShort, isOverdue } from "@/lib/utils/dates";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type { Item, ItemCategory } from "@/lib/supabase/types";
 
@@ -89,38 +91,64 @@ export default function ListPage() {
     return allGroups.filter((group) => group.items.length > 0);
   }, [items, t]);
 
+  async function patchItemStatus(item: Item, status: string) {
+    const res = await fetch(`/api/items/${item.id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status }),
+    });
+    if (!res.ok) {
+      showToast(t("mark_paid_error"), "error");
+      return false;
+    }
+    setItems((prev) =>
+      prev
+        ? prev.map((entry) =>
+            entry.id === item.id
+              ? {
+                  ...entry,
+                  status,
+                  updated_at: new Date().toISOString(),
+                }
+              : entry
+          )
+        : prev
+    );
+    return true;
+  }
+
   async function markAsPaid(item: Item) {
     setMarkingId(item.id);
     try {
-      const res = await fetch(`/api/items/${item.id}`, {
-        method: "PATCH",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ status: "sudah_bayar" }),
+      const ok = await patchItemStatus(item, "sudah_bayar");
+      if (!ok) return;
+      showToast(t("marked_paid_toast"), "success", 7000, {
+        label: t("undo"),
+        onClick: () => {
+          void undoMarkPaid(item);
+        },
       });
-      if (!res.ok) {
-        showToast(t("mark_paid_error"), "error");
-        return;
-      }
-      setItems((prev) =>
-        prev
-          ? prev.map((entry) =>
-              entry.id === item.id
-                ? {
-                    ...entry,
-                    status: "sudah_bayar",
-                    updated_at: new Date().toISOString(),
-                  }
-                : entry
-            )
-          : prev
-      );
-      showToast(t("marked_paid_toast"));
     } catch (error) {
       showToast(getErrorMessage(error, t("mark_paid_error")), "error");
     } finally {
       setMarkingId(null);
     }
   }
+
+  async function undoMarkPaid(item: Item) {
+    setMarkingId(item.id);
+    try {
+      const ok = await patchItemStatus(item, item.status);
+      if (!ok) return;
+      showToast(t("undo_done"));
+    } catch (error) {
+      showToast(getErrorMessage(error, t("mark_paid_error")), "error");
+    } finally {
+      setMarkingId(null);
+    }
+  }
+
+  const hasOverdue = groups.some((group) => group.key === "lewat");
 
   return (
     <div className="flex flex-1 flex-col gap-8 py-2 pb-8">
@@ -139,149 +167,201 @@ export default function ListPage() {
           <p className="text-2xl font-bold text-teks">{t("no_bills_at_all")}</p>
         </div>
       ) : (
-        <div className="space-y-10">
-          {groups.map((group) => (
-            <section key={group.key} className="space-y-4">
-              <h2
-                className={`text-2xl font-bold ${
-                  group.key === "lewat"
-                    ? "text-red-700"
-                    : group.key === "belum"
-                      ? "text-amber-700"
-                      : "text-hijau"
-                }`}
-              >
-                {group.title} ({group.items.length})
-              </h2>
+        <>
+          {!hasOverdue && (
+            <p className="rounded-2xl bg-hijau-lembut px-5 py-4 text-lg font-semibold text-hijau-tua ring-1 ring-hijau/30">
+              {t("no_overdue_note")}
+            </p>
+          )}
 
-              <ul className="space-y-4">
-                {group.items.map((item) => {
-                  const Icon =
-                    CATEGORY_ICONS[item.category as ItemCategory] ?? Inbox;
-                  const isPaid = item.status === "sudah_bayar";
-                  const isLewat = group.key === "lewat";
-                  const isSpeakingThis =
-                    speech.state !== "idle" && speech.activeKey === item.id;
+          <div className="space-y-10">
+            {groups.map((group) => (
+              <section key={group.key}>
+                <h2
+                  className={`sticky top-16 z-[5] -mx-4 bg-krim px-4 pb-4 pt-2 text-2xl font-bold ${
+                    group.key === "lewat"
+                      ? "text-red-700"
+                      : group.key === "belum"
+                        ? "text-amber-700"
+                        : "text-hijau-tua"
+                  }`}
+                >
+                  {group.title} ({group.items.length})
+                </h2>
 
-                  return (
-                    <li
-                      key={item.id}
-                      className={`rounded-3xl p-6 ring-1 ${
-                        isPaid
-                          ? "bg-hijau-lembut/60 ring-hijau/20 opacity-80"
-                          : isLewat
-                            ? "bg-red-50 ring-red-200"
-                            : "bg-amber-50 ring-amber-200"
-                      }`}
-                    >
-                      <div className="flex items-center gap-4">
-                        <span
-                          className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${
-                            isPaid
-                              ? "bg-white text-hijau"
-                              : isLewat
-                                ? "bg-white text-red-600"
-                                : "bg-white text-amber-600"
-                          }`}
-                        >
-                          <Icon className="h-8 w-8" aria-hidden="true" />
-                        </span>
-                        <div className="min-w-0 flex-1 space-y-1">
-                          <p className="truncate text-2xl font-bold text-teks">
-                            {item.title}
-                          </p>
-                          <div className="flex flex-wrap gap-x-4 text-xl text-teks/80">
-                            {item.amount !== null && (
-                              <span className="font-semibold">
+                <ul className="space-y-4">
+                  {group.items.map((item) => {
+                    const Icon =
+                      CATEGORY_ICONS[item.category as ItemCategory] ?? Inbox;
+                    const isPaid = item.status === "sudah_bayar";
+                    const isLewat = group.key === "lewat";
+                    const isSpeakingThis =
+                      speech.state !== "idle" && speech.activeKey === item.id;
+
+                    let badgeText: string;
+                    let badgeClass: string;
+                    if (isPaid) {
+                      badgeText = t("paid_badge");
+                      badgeClass = "bg-white text-hijau-tua ring-1 ring-hijau/30";
+                    } else if (isLewat) {
+                      badgeText =
+                        item.due_date !== null
+                          ? t("days_overdue_short", {
+                              days: -daysUntil(item.due_date),
+                            })
+                          : t("overdue_exclaim");
+                      badgeClass = "bg-red-100 text-red-700";
+                    } else if (item.due_date === null) {
+                      badgeText = t("unpaid");
+                      badgeClass = "bg-amber-100 text-amber-800";
+                    } else if (daysUntil(item.due_date) === 0) {
+                      badgeText = t("today");
+                      badgeClass = "bg-amber-200 text-amber-900";
+                    } else {
+                      badgeText = t("days_left", {
+                        days: daysUntil(item.due_date),
+                      });
+                      badgeClass = "bg-amber-100 text-amber-800";
+                    }
+
+                    return (
+                      <li
+                        key={item.id}
+                        className={`rounded-3xl p-6 ring-1 ${
+                          isPaid
+                            ? "bg-hijau-lembut/60 ring-hijau/20 opacity-80"
+                            : isLewat
+                              ? "bg-red-50 ring-red-200"
+                              : "bg-white ring-biru/15"
+                        }`}
+                      >
+                        <div className="flex items-start gap-4">
+                          <span
+                            className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white ${
+                              isPaid
+                                ? "text-hijau-tua"
+                                : isLewat
+                                  ? "text-red-600"
+                                  : "text-biru-tua"
+                            }`}
+                          >
+                            <Icon className="h-7 w-7" aria-hidden="true" />
+                          </span>
+                          <div className="min-w-0 flex-1 space-y-1.5">
+                            <p className="truncate text-xl font-bold text-teks">
+                              {item.title}
+                            </p>
+                            {item.amount !== null ? (
+                              <p className="text-2xl font-bold text-teks">
                                 RM{item.amount.toFixed(2)}
-                              </span>
+                              </p>
+                            ) : (
+                              <p className="text-xl font-semibold text-teks/70">
+                                {t("no_amount")}
+                              </p>
                             )}
-                            {item.due_date !== null && (
-                              <span>
-                                {formatMalayDate(item.due_date, lang)}
-                                {isLewat && (
-                                  <span className="ml-2 font-bold text-red-700">
-                                    ({t("days_overdue_short", {
-                                      days: -daysUntil(item.due_date),
-                                    })})
-                                  </span>
-                                )}
+                            <div className="flex flex-wrap items-center gap-2">
+                              {(isPaid || item.due_date !== null) && (
+                                <span
+                                  className={`text-lg ${
+                                    isPaid ? "text-hijau-tua" : "text-teks/80"
+                                  }`}
+                                >
+                                  {isPaid
+                                    ? `${t("paid_on")} ${formatMalayDateShort(
+                                        item.updated_at,
+                                        lang
+                                      )}`
+                                    : formatMalayDateShort(item.due_date!, lang)}
+                                </span>
+                              )}
+                              <span
+                                className={`rounded-full px-3 py-0.5 text-base font-bold ${badgeClass}`}
+                              >
+                                {badgeText}
                               </span>
-                            )}
-                            <span className="text-base text-teks/60">
+                            </div>
+                            <p className="text-base text-teks/70">
                               {categoryLabel(
                                 item.category as ItemCategory,
                                 lang
                               )}
-                            </span>
-                          </div>
-                          {isPaid && (
-                            <p className="text-lg text-hijau">
-                              {t("paid_on")}{" "}
-                              {formatMalayDate(item.updated_at, lang)}
                             </p>
-                          )}
+                          </div>
                         </div>
-                      </div>
 
-                      <button
-                        type="button"
-                        onClick={() => {
-                          if (isSpeakingThis) {
-                            speech.stop();
-                          } else {
-                            speech.speak(buildItemSpeechText(item), item.id);
-                          }
-                        }}
-                        className={`mt-4 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl px-5 text-xl font-bold transition-colors ${
-                          isSpeakingThis
-                            ? "bg-utama text-white shadow-md"
-                            : "bg-white text-utama ring-1 ring-utama/30 hover:bg-biru-lembut"
-                        }`}
-                      >
-                        {isSpeakingThis && speech.state === "loading"
-                          ? t("reading")
-                          : isSpeakingThis
-                            ? t("stop")
-                            : `🔊 ${t("listen")}`}
-                      </button>
-
-                      {!isPaid && (
                         <button
                           type="button"
-                          onClick={() => markAsPaid(item)}
-                          disabled={markingId === item.id}
-                          className="mt-4 flex min-h-20 w-full items-center justify-center gap-3 rounded-2xl bg-hijau px-6 text-2xl font-bold text-white shadow-md transition-colors hover:bg-hijau/90 active:scale-[0.98] disabled:opacity-60"
+                          onClick={() => {
+                            if (isSpeakingThis) {
+                              speech.stop();
+                            } else {
+                              speech.speak(buildItemSpeechText(item), item.id);
+                            }
+                          }}
+                          className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-base font-bold transition-colors focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 ${
+                            isSpeakingThis
+                              ? "bg-utama text-white shadow-md"
+                              : "bg-white text-utama ring-1 ring-utama/30 hover:bg-biru-lembut"
+                          }`}
                         >
-                          {markingId === item.id ? (
-                            <>
-                              <Loader2
-                                className="h-8 w-8 animate-spin"
-                                aria-hidden="true"
-                              />
-                              {t("saving")}
-                            </>
+                          {isSpeakingThis && speech.state === "loading" ? (
+                            <Loader2
+                              className="h-5 w-5 animate-spin"
+                              aria-hidden="true"
+                            />
+                          ) : isSpeakingThis ? (
+                            <Square
+                              className="h-4 w-4 fill-current"
+                              aria-hidden="true"
+                            />
                           ) : (
-                            <>
-                              <Check className="h-8 w-8" aria-hidden="true" />
-                              ✅ {t("paid")}
-                            </>
+                            <Volume2 className="h-5 w-5" aria-hidden="true" />
                           )}
+                          {isSpeakingThis && speech.state === "loading"
+                            ? t("reading")
+                            : isSpeakingThis
+                              ? t("stop")
+                              : t("listen")}
                         </button>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            </section>
-          ))}
-        </div>
+
+                        {!isPaid && (
+                          <button
+                            type="button"
+                            onClick={() => markAsPaid(item)}
+                            disabled={markingId === item.id}
+                            className="mt-3 flex min-h-20 w-full items-center justify-center gap-3 rounded-2xl bg-hijau-tua px-6 text-2xl font-bold text-white shadow-md transition-colors hover:bg-hijau-tua/90 active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 disabled:opacity-60"
+                          >
+                            {markingId === item.id ? (
+                              <>
+                                <Loader2
+                                  className="h-8 w-8 animate-spin"
+                                  aria-hidden="true"
+                                />
+                                {t("saving")}
+                              </>
+                            ) : (
+                              <>
+                                <Check className="h-8 w-8" aria-hidden="true" />
+                                {t("paid")}
+                              </>
+                            )}
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+            ))}
+          </div>
+        </>
       )}
 
       <div className="mt-auto pb-4 text-center">
         <Link
           href="/"
-          className="inline-flex min-h-16 w-full items-center justify-center rounded-2xl bg-hijau px-6 text-2xl font-bold text-white shadow-md"
+          className="inline-flex min-h-16 w-full items-center justify-center rounded-2xl bg-white px-6 text-xl font-bold text-biru-tua ring-1 ring-biru/30 shadow-sm transition-colors hover:bg-biru-lembut active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-utama/50"
         >
           {t("back")}
         </Link>

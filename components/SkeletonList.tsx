@@ -9,24 +9,41 @@ export default function SkeletonList({
   compact = false,
   buttonPlaceholder = false,
 }: SkeletonListProps) {
-  const titleHeight = compact ? "h-5" : "h-7";
-  const metaHeight = compact ? "h-4" : "h-5";
-  const cardPadding = compact ? "p-4" : "p-6";
-  const cardRadius = compact ? "rounded-2xl" : "rounded-3xl";
+  if (compact) {
+    return (
+      <div className="space-y-4" aria-hidden="true">
+        {Array.from({ length: rows }).map((_, index) => (
+          <div
+            key={index}
+            className="animate-pulse space-y-3 bg-white ring-1 ring-biru/10 p-4 rounded-2xl"
+          >
+            <div className="h-5 w-2/3 rounded-full bg-biru/10" />
+            <div className="h-4 w-1/3 rounded-full bg-biru/10" />
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4" aria-hidden="true">
+      <div className="h-8 w-44 animate-pulse rounded-full bg-biru/10" />
       {Array.from({ length: rows }).map((_, index) => (
         <div
           key={index}
-          className={`animate-pulse space-y-3 bg-white ring-1 ring-biru/10 ${cardPadding} ${cardRadius}`}
+          className="animate-pulse space-y-3 bg-white ring-1 ring-biru/15 p-6 rounded-3xl"
         >
-          <div
-            className={`${titleHeight} w-2/3 rounded-full bg-biru/10`}
-          />
-          <div className={`${metaHeight} w-1/3 rounded-full bg-biru/10`} />
+          <div className="h-6 w-2/3 rounded-full bg-biru/10" />
+          <div className="h-8 w-1/3 rounded-full bg-biru/10" />
+          <div className="flex items-center gap-2">
+            <div className="h-5 w-24 rounded-full bg-biru/10" />
+            <div className="h-7 w-28 rounded-full bg-biru/10" />
+          </div>
           {buttonPlaceholder && (
-            <div className="h-20 w-full rounded-2xl bg-hijau/10" />
+            <>
+              <div className="h-11 w-28 rounded-xl bg-biru/10" />
+              <div className="h-20 w-full rounded-2xl bg-hijau/10" />
+            </>
           )}
         </div>
       ))}
