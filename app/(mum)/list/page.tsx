@@ -14,6 +14,8 @@ import {
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { CATEGORY_LABELS } from "@/lib/items";
+import { buildItemSpeechText } from "@/lib/speech";
+import { useSpeech } from "@/lib/use-speech";
 import { daysUntil, formatMalayDate, isOverdue } from "@/lib/utils/dates";
 import type { Item, ItemCategory } from "@/lib/supabase/types";
 
@@ -36,6 +38,7 @@ export default function ListPage() {
   const [items, setItems] = useState<Item[] | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
   const [markingId, setMarkingId] = useState<string | null>(null);
+  const speech = useSpeech();
 
   useEffect(() => {
     let cancelled = false;
@@ -124,6 +127,12 @@ export default function ListPage() {
         </p>
       )}
 
+      {speech.error && (
+        <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
+          {speech.error}
+        </p>
+      )}
+
       {items === null ? (
         <p className="text-2xl text-teks/70">Memuatkan...</p>
       ) : groups.length === 0 ? (
@@ -154,6 +163,8 @@ export default function ListPage() {
                     CATEGORY_ICONS[item.category as ItemCategory] ?? Inbox;
                   const isPaid = item.status === "sudah_bayar";
                   const isLewat = group.key === "lewat";
+                  const isSpeakingThis =
+                    speech.state !== "idle" && speech.activeKey === item.id;
 
                   return (
                     <li
@@ -212,12 +223,34 @@ export default function ListPage() {
                         </div>
                       </div>
 
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (isSpeakingThis) {
+                            speech.stop();
+                          } else {
+                            speech.speak(buildItemSpeechText(item), item.id);
+                          }
+                        }}
+                        className={`mt-4 flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl px-5 text-xl font-bold transition-colors ${
+                          isSpeakingThis
+                            ? "bg-utama text-white shadow-md"
+                            : "bg-white text-utama ring-1 ring-utama/30 hover:bg-biru-lembut"
+                        }`}
+                      >
+                        {isSpeakingThis && speech.state === "loading"
+                          ? "Sedang membaca..."
+                          : isSpeakingThis
+                            ? "⏹️ Berhenti"
+                            : "🔊 Dengar"}
+                      </button>
+
                       {!isPaid && (
                         <button
                           type="button"
                           onClick={() => markAsPaid(item)}
                           disabled={markingId === item.id}
-                          className="mt-5 flex min-h-20 w-full items-center justify-center gap-3 rounded-2xl bg-hijau px-6 text-2xl font-bold text-white shadow-md transition-colors hover:bg-hijau/90 active:scale-[0.98] disabled:opacity-60"
+                          className="mt-4 flex min-h-20 w-full items-center justify-center gap-3 rounded-2xl bg-hijau px-6 text-2xl font-bold text-white shadow-md transition-colors hover:bg-hijau/90 active:scale-[0.98] disabled:opacity-60"
                         >
                           {markingId === item.id ? (
                             <>

@@ -20,6 +20,8 @@ import {
   updateTempResult,
 } from "@/lib/temp-results";
 import { CATEGORY_LABELS, ITEM_CATEGORIES, guessCategory } from "@/lib/items";
+import { buildLetterSpeechText } from "@/lib/speech";
+import { useSpeech } from "@/lib/use-speech";
 import type { AnalyzedLetter } from "@/lib/ai/analyze-letter";
 import type { ItemCategory } from "@/lib/supabase/types";
 
@@ -55,6 +57,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const speech = useSpeech();
 
   const letter = stored?.result ?? null;
 
@@ -450,11 +453,26 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
       ) : (
         <div className="space-y-4">
           <Button
-            variant="soft"
+            variant={speech.state === "idle" ? "soft" : "primary"}
             size="lg"
-            onClick={() => setNotice("Ciri suara akan datang tidak lama lagi.")}
+            onClick={() => {
+              if (speech.state === "idle" && letter) {
+                speech.speak(buildLetterSpeechText(letter));
+              } else {
+                speech.stop();
+              }
+            }}
           >
-            🔊 Dengar
+            {speech.state === "loading" ? (
+              <>
+                <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
+                Sedang membaca...
+              </>
+            ) : speech.state === "speaking" ? (
+              "⏹️ Berhenti"
+            ) : (
+              "🔊 Dengar"
+            )}
           </Button>
           <Button variant="success" size="lg" onClick={startSaving}>
             💾 Simpan
@@ -468,6 +486,12 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
       {notice && (
         <p className="rounded-2xl bg-biru-lembut px-5 py-4 text-center text-lg text-teks">
           {notice}
+        </p>
+      )}
+
+      {speech.error && (
+        <p className="rounded-2xl bg-amber-50 px-5 py-4 text-center text-lg text-amber-900 ring-1 ring-amber-300">
+          {speech.error}
         </p>
       )}
 

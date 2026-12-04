@@ -35,6 +35,7 @@ Open [http://localhost:3000](http://localhost:3000).
 - `/keluarga` - family dashboard
 - `GET/POST/PATCH /api/items` - item list, create, update (by `id` in body)
 - `GET/PATCH/DELETE /api/items/[id]` - single item operations
+- `POST /api/tts` - text-to-speech in Malay (audio/mpeg)
 - `POST /api/telegram/webhook` - Telegram bot webhook
 - `POST /api/telegram/connect` - generate a Telegram deep link for a member
 - `POST /api/analyze` - AI reading of bill/letter photos (FormData, "image" field)
