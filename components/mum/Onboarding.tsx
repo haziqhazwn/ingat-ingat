@@ -67,6 +67,14 @@ export default function Onboarding() {
 
   return (
     <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-10 bg-krim px-6 py-10">
+      <button
+        type="button"
+        onClick={finish}
+        className="absolute right-4 top-4 rounded-xl px-4 py-3 text-sm font-semibold text-teks/80 underline-offset-4 transition-colors hover:underline focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2"
+      >
+        {t("onboarding_skip")}
+      </button>
+
       <div className="flex items-center gap-2">
         {STEPS.map((_, index) => (
           <span
@@ -93,7 +101,7 @@ export default function Onboarding() {
           <button
             type="button"
             onClick={finish}
-            className="flex min-h-20 w-full items-center justify-center rounded-3xl bg-hijau px-6 text-2xl font-bold text-white shadow-lg shadow-hijau/30 transition-colors hover:bg-hijau/90 active:scale-[0.98]"
+            className="flex min-h-20 w-full items-center justify-center rounded-3xl bg-hijau-tua px-6 text-2xl font-bold text-white shadow-lg shadow-hijau-tua/30 transition duration-150 hover:bg-hijau-tua/90 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2"
           >
             {t("onboarding_done")}
           </button>
@@ -101,7 +109,7 @@ export default function Onboarding() {
           <button
             type="button"
             onClick={() => setStep(step + 1)}
-            className="flex min-h-20 w-full items-center justify-center rounded-3xl bg-utama px-6 text-2xl font-bold text-white shadow-lg shadow-utama/30 transition-colors hover:bg-utama/90 active:scale-[0.98]"
+            className="flex min-h-20 w-full items-center justify-center rounded-3xl bg-biru-tua px-6 text-2xl font-bold text-white shadow-lg shadow-biru-tua/30 transition duration-150 hover:bg-biru-tua/90 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2"
           >
             {t("onboarding_next")}
           </button>

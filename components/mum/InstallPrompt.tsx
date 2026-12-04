@@ -87,9 +87,9 @@ export default function InstallPrompt() {
         type="button"
         onClick={install}
         disabled={busy}
-        className="flex min-h-16 w-full items-center justify-center gap-3 rounded-3xl bg-biru-lembut px-6 text-lg font-bold text-utama ring-1 ring-biru/20 transition-colors hover:bg-biru/20 active:scale-[0.98] disabled:opacity-60"
+        className="flex min-h-16 w-full items-center justify-center gap-3 rounded-3xl bg-biru-lembut px-6 text-lg font-bold text-teks ring-1 ring-biru/20 transition duration-150 hover:bg-biru/20 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 disabled:opacity-60"
       >
-        <Download className="h-6 w-6" aria-hidden="true" />
+        <Download className="h-6 w-6 text-biru-tua" aria-hidden="true" />
         {t("download_app")}
       </button>
     );
@@ -97,8 +97,11 @@ export default function InstallPrompt() {
 
   if (showIosHint) {
     return (
-      <p className="flex items-start gap-3 rounded-2xl bg-biru-lembut px-5 py-4 text-base text-teks/80">
-        <Info className="mt-0.5 h-5 w-5 shrink-0 text-utama" aria-hidden="true" />
+      <p className="flex items-start gap-3 rounded-2xl bg-biru-lembut px-5 py-4 text-base text-teks">
+        <Info
+          className="mt-0.5 h-5 w-5 shrink-0 text-biru-tua"
+          aria-hidden="true"
+        />
         <span>{t("ios_install_hint")}</span>
       </p>
     );

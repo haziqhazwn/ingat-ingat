@@ -14,7 +14,7 @@ export default function Header() {
         <Link
           href="/dashboard"
           title="Papan pemantau keluarga"
-          className="flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-semibold text-teks/60 transition-colors hover:bg-biru-lembut hover:text-utama"
+          className="flex items-center gap-1.5 rounded-xl px-3 py-2.5 text-sm font-semibold text-teks/80 transition-colors hover:bg-biru-lembut hover:text-biru-tua focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2"
         >
           <Users className="h-4 w-4" aria-hidden="true" />
           Keluarga

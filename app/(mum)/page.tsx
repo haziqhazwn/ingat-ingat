@@ -1,12 +1,12 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Camera, Loader2 } from "lucide-react";
+import { Calendar, Camera, Loader2, Mic, Send } from "lucide-react";
 import InstallPrompt from "@/components/mum/InstallPrompt";
 import Onboarding from "@/components/mum/Onboarding";
-import { useLanguage } from "@/lib/i18n";
+import { useLanguage, type TranslationKey } from "@/lib/i18n";
 import { saveTempResult } from "@/lib/temp-results";
 import { formatMalayDate } from "@/lib/utils/dates";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -20,15 +20,42 @@ type MumTelegramStatus = {
   link: string | null;
 };
 
+const FOCUS_RING =
+  "focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2";
+
+function malaysiaGreeting(): TranslationKey {
+  const hour = Number(
+    new Intl.DateTimeFormat("en-GB", {
+      hour: "numeric",
+      hour12: false,
+      timeZone: "Asia/Kuala_Lumpur",
+    }).format(new Date())
+  );
+  if (hour >= 5 && hour < 12) return "greeting_morning";
+  if (hour < 15) return "greeting_noon";
+  if (hour < 20) return "greeting_evening";
+  return "greeting_night";
+}
+
+function subscribeNoop(): () => void {
+  return () => undefined;
+}
+
 export default function MumHomePage() {
   const router = useRouter();
   const { lang, t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [itemsLoading, setItemsLoading] = useState(true);
   const [nextItem, setNextItem] = useState<Item | null>(null);
+  const [telegramLoading, setTelegramLoading] = useState(true);
   const [makTelegram, setMakTelegram] = useState<MumTelegramStatus | null>(null);
-  const [showMakLink, setShowMakLink] = useState(false);
+  const greetingKey = useSyncExternalStore(
+    subscribeNoop,
+    () => malaysiaGreeting(),
+    () => null
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -43,6 +70,9 @@ export default function MumHomePage() {
       })
       .catch(() => {
         if (!cancelled) setNextItem(null);
+      })
+      .finally(() => {
+        if (!cancelled) setItemsLoading(false);
       });
     fetch("/api/telegram/mum-link")
       .then((res) => res.json())
@@ -51,6 +81,9 @@ export default function MumHomePage() {
       })
       .catch(() => {
         if (!cancelled) setMakTelegram(null);
+      })
+      .finally(() => {
+        if (!cancelled) setTelegramLoading(false);
       });
     return () => {
       cancelled = true;
@@ -93,22 +126,15 @@ export default function MumHomePage() {
     }
   }
 
-  const nextItemDetails = [
-    nextItem?.amount !== null && nextItem?.amount !== undefined
-      ? `RM${nextItem.amount.toFixed(2)}`
-      : null,
-    nextItem?.due_date ? formatMalayDate(nextItem.due_date, lang) : null,
-  ].filter((part): part is string => part !== null);
-
   return (
     <div className="flex flex-1 flex-col gap-10 py-6">
       <Onboarding />
 
-      <div className="space-y-3 text-center">
-        <h1 className="text-4xl font-bold tracking-tight text-teks sm:text-5xl">
-          {t("app_name")}
+      <div className="space-y-2 text-center">
+        <h1 className="text-3xl font-bold tracking-tight text-teks sm:text-4xl">
+          {t(greetingKey ?? "greeting_default")}
         </h1>
-        <p className="text-xl text-teks/70 sm:text-2xl">{t("tagline")}</p>
+        <p className="text-base text-teks/80">{t("tagline")}</p>
       </div>
 
       <input
@@ -123,7 +149,10 @@ export default function MumHomePage() {
 
       <div className="space-y-4">
         {analyzing ? (
-          <div className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-lembut text-2xl font-bold text-hijau">
+          <div
+            aria-live="polite"
+            className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-lembut px-6 text-2xl font-bold text-hijau-tua"
+          >
             <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
             {t("reading_letter")}
           </div>
@@ -131,7 +160,7 @@ export default function MumHomePage() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau px-6 text-2xl font-bold text-white shadow-lg shadow-hijau/30 transition-colors hover:bg-hijau/90 active:scale-[0.98]"
+            className={`flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-tua px-6 text-2xl font-bold text-white shadow-lg shadow-hijau-tua/30 transition duration-150 hover:bg-hijau-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
           >
             <Camera className="h-10 w-10" aria-hidden="true" />
             {t("take_photo")}
@@ -140,9 +169,10 @@ export default function MumHomePage() {
 
         <Link
           href="/voice-add"
-          className="flex min-h-16 w-full items-center justify-center gap-3 rounded-3xl bg-utama px-6 text-xl font-bold text-white shadow-md shadow-utama/30 transition-colors hover:bg-utama/90 active:scale-[0.98]"
+          className={`flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-white px-6 text-lg font-medium text-teks ring-1 ring-teks/20 transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
         >
-          🎤 {t("voice_add")}
+          <Mic className="h-7 w-7 text-biru-tua" aria-hidden="true" />
+          {t("voice_add")}
         </Link>
 
         {error && (
@@ -154,53 +184,73 @@ export default function MumHomePage() {
         <InstallPrompt />
       </div>
 
-      {nextItem && (
-        <div className="space-y-2 rounded-3xl bg-biru-lembut p-6">
-          <p className="text-lg font-semibold text-biru">{t("next_bill")}</p>
-          <p className="text-2xl font-bold text-teks">{nextItem.title}</p>
-          {nextItemDetails.length > 0 && (
-            <p className="text-xl text-teks/80">
-              {nextItemDetails.join(" — ")}
-            </p>
-          )}
+      {itemsLoading ? (
+        <div
+          className="min-h-[11rem] animate-pulse space-y-3 rounded-3xl bg-biru-lembut/60 p-6"
+          aria-hidden="true"
+        >
+          <div className="h-5 w-32 rounded-full bg-biru/25" />
+          <div className="h-8 w-3/5 rounded-full bg-biru/25" />
+          <div className="h-6 w-2/5 rounded-full bg-biru/25" />
         </div>
-      )}
+      ) : nextItem ? (
+        <div className="flex min-h-[11rem] items-start gap-4 rounded-3xl bg-biru-lembut p-6">
+          <Calendar
+            className="mt-1 h-8 w-8 shrink-0 text-biru-tua"
+            aria-hidden="true"
+          />
+          <div className="min-w-0 space-y-1">
+            <p className="text-lg font-semibold text-biru-tua">
+              {t("next_bill")}
+            </p>
+            <p className="text-2xl font-bold break-words text-teks">
+              {nextItem.title}
+            </p>
+            {nextItem.amount !== null && nextItem.amount !== undefined && (
+              <p className="text-xl font-bold text-teks">
+                RM{nextItem.amount.toFixed(2)}
+              </p>
+            )}
+            {nextItem.due_date && (
+              <p className="text-lg text-teks/80">
+                {formatMalayDate(nextItem.due_date, lang)}
+              </p>
+            )}
+          </div>
+        </div>
+      ) : null}
 
       <div className="mt-auto space-y-3 pb-4 text-center">
         <Link
           href="/list"
-          className="inline-block rounded-2xl px-6 py-4 text-xl font-semibold text-utama underline-offset-4 hover:underline"
+          className={`inline-block rounded-2xl px-6 py-4 text-xl font-semibold text-teks underline-offset-4 transition duration-150 hover:underline active:scale-[0.97] ${FOCUS_RING}`}
         >
           {t("view_bills")}
         </Link>
 
-        {makTelegram !== null && !makTelegram.connected && (
-          <div className="space-y-2 pt-2">
-            {showMakLink && makTelegram.link ? (
-              <>
-                <a
-                  href={makTelegram.link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-block rounded-2xl bg-utama px-6 py-3 text-base font-bold text-white shadow-md transition-colors hover:bg-biru"
-                >
-                  {t("open_telegram")}
-                </a>
-                <p className="text-sm text-teks/70">
-                  {t("open_telegram_instruction")}
-                </p>
-              </>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setShowMakLink(true)}
-                className="text-sm font-semibold text-teks/60 underline-offset-4 hover:text-utama hover:underline"
-              >
-                {t("connect_telegram_mak")}
-              </button>
-            )}
+        {telegramLoading ? (
+          <div
+            className="min-h-12 w-full animate-pulse rounded-2xl bg-white ring-1 ring-teks/10"
+            aria-hidden="true"
+          />
+        ) : makTelegram !== null &&
+          !makTelegram.connected &&
+          makTelegram.link ? (
+          <div className="space-y-2">
+            <a
+              href={makTelegram.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl bg-biru-tua px-6 text-lg font-bold text-white shadow-md transition duration-150 hover:bg-biru-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
+            >
+              <Send className="h-6 w-6" aria-hidden="true" />
+              {t("connect_telegram_mak")}
+            </a>
+            <p className="text-sm text-teks/80">
+              {t("open_telegram_instruction")}
+            </p>
           </div>
-        )}
+        ) : null}
       </div>
     </div>
   );

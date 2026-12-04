@@ -4,8 +4,8 @@
   "description": "Ingat-ingat lupa? Selesai.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#ffffff",
-  "theme_color": "#2563eb",
+  "background_color": "#fbf7ef",
+  "theme_color": "#fbf7ef",
   "orientation": "portrait",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },

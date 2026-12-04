@@ -15,7 +15,7 @@ export default function LanguageToggle() {
   if (pathname === "/login") return null;
 
   return (
-    <div className="flex items-center justify-center gap-2 pb-4 pt-2">
+    <div className="flex items-center justify-center gap-2 pt-2 pb-[calc(2rem+env(safe-area-inset-bottom))]">
       <span className="sr-only">{t("language_label")}</span>
       <div
         role="group"
@@ -30,10 +30,10 @@ export default function LanguageToggle() {
               type="button"
               onClick={() => setLang(option.value)}
               aria-pressed={selected}
-              className={`h-9 min-w-12 rounded-full px-3 text-sm font-bold transition-colors ${
+              className={`min-h-11 min-w-14 rounded-full px-4 text-base font-bold transition duration-150 focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 ${
                 selected
-                  ? "bg-utama text-white shadow-sm"
-                  : "text-teks/60 hover:text-utama"
+                  ? "bg-biru-tua text-white shadow-sm"
+                  : "text-teks/80 hover:text-biru-tua"
               }`}
             >
               {option.label}
