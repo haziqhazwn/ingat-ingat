@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
 import { CATEGORY_LABELS, ITEM_CATEGORIES } from "@/lib/items";
+import { getErrorMessage } from "@/lib/utils/errors";
 import type { ItemCategory } from "@/lib/supabase/types";
 
 const SAVE_ERROR_MESSAGE = "Tidak dapat menyimpan. Sila cuba lagi.";
@@ -47,8 +48,8 @@ export default function FamilyAddPage() {
 
       setSaved(true);
       setTimeout(() => router.push("/dashboard"), 1200);
-    } catch {
-      setError(SAVE_ERROR_MESSAGE);
+    } catch (error) {
+      setError(getErrorMessage(error, SAVE_ERROR_MESSAGE));
     } finally {
       setBusy(false);
     }

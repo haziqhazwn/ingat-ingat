@@ -43,7 +43,7 @@ export async function POST(request: Request) {
   } catch (error) {
     console.error("Analyze letter error:", error);
     return NextResponse.json(
-      { error: "Tidak dapat membaca surat. Sila cuba lagi." },
+      { error: "Tidak dapat baca surat ini. Sila cuba gambar yang lebih jelas." },
       { status: 500 }
     );
   }

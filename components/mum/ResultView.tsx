@@ -13,6 +13,7 @@ import { format, parseISO } from "date-fns";
 import { ms } from "date-fns/locale";
 import Button from "@/components/Button";
 import InfoCard from "@/components/mum/InfoCard";
+import { useToast } from "@/components/Toast";
 import {
   getTempResultServerSnapshot,
   getTempResultSnapshot,
@@ -23,6 +24,7 @@ import {
 import { CATEGORY_LABELS, ITEM_CATEGORIES, guessCategory } from "@/lib/items";
 import { buildLetterSpeechText } from "@/lib/speech";
 import { useSpeech } from "@/lib/use-speech";
+import { getErrorMessage } from "@/lib/utils/errors";
 import type { AnalyzedLetter } from "@/lib/ai/analyze-letter";
 import type { ItemCategory } from "@/lib/supabase/types";
 
@@ -51,7 +53,6 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   );
   const stored = useMemo(() => parseTempResult(raw), [raw]);
 
-  const [notice, setNotice] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<CorrectionDraft | null>(null);
   const [saveDraft, setSaveDraft] = useState<SaveDraft | null>(null);
@@ -59,6 +60,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const speech = useSpeech();
+  const { showToast } = useToast();
 
   const letter = stored?.result ?? null;
 
@@ -98,7 +100,6 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
   function startEditing() {
     setSaveDraft(null);
-    setNotice(null);
     setDraft({
       jenis: letter?.jenis ?? "",
       jumlah:
@@ -118,7 +119,6 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   function startSaving() {
     setEditing(false);
     setDraft(null);
-    setNotice(null);
     setSaveError(null);
     setSaveDraft({
       title: letter?.jenis ?? letter?.daripada ?? "",
@@ -155,7 +155,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
     updateTempResult(tempId, corrected);
     setEditing(false);
     setDraft(null);
-    setNotice("Pembetulan sudah disimpan.");
+    showToast("Pembetulan sudah disimpan.");
   }
 
   async function handleSaveSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -191,8 +191,8 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
       setSaved(true);
       setTimeout(() => router.push("/list"), 1500);
-    } catch {
-      setSaveError(SAVE_ERROR_MESSAGE);
+    } catch (error) {
+      setSaveError(getErrorMessage(error, SAVE_ERROR_MESSAGE));
     } finally {
       setSaving(false);
     }
@@ -484,17 +484,15 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
         </div>
       )}
 
-      {notice && (
-        <p className="rounded-2xl bg-biru-lembut px-5 py-4 text-center text-lg text-teks">
-          {notice}
-        </p>
-      )}
-
       {speech.error && (
         <p className="rounded-2xl bg-amber-50 px-5 py-4 text-center text-lg text-amber-900 ring-1 ring-amber-300">
           {speech.error}
         </p>
       )}
+
+      <p className="px-4 pb-2 text-center text-base text-teks/60">
+        Sila semak dengan surat asal. Ingat-Ingat boleh tersilap baca.
+      </p>
 
       <div className="pb-4 text-center">
         <Link

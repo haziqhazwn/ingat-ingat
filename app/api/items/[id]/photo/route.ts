@@ -1,0 +1,54 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+
+export async function DELETE(
+  _request: Request,
+  { params }: RouteContext<"/api/items/[id]/photo">
+) {
+  const { id } = await params;
+
+  const supabase = createAdminClient();
+
+  const { data: item } = await supabase
+    .from("items")
+    .select("id, source_image_url")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (!item) {
+    return NextResponse.json(
+      { error: "Item tidak dijumpai." },
+      { status: 404 }
+    );
+  }
+
+  if (item.source_image_url) {
+    const { error: storageError } = await supabase.storage
+      .from("letters")
+      .remove([item.source_image_url]);
+
+    if (storageError) {
+      console.error("Delete letter photo error:", storageError);
+      return NextResponse.json(
+        { error: "Tidak dapat memadam gambar. Sila cuba lagi." },
+        { status: 500 }
+      );
+    }
+  }
+
+  const { data: updated, error } = await supabase
+    .from("items")
+    .update({ source_image_url: null, updated_at: new Date().toISOString() })
+    .eq("id", id)
+    .select("id, source_image_url")
+    .single();
+
+  if (error || !updated) {
+    return NextResponse.json(
+      { error: "Tidak dapat memadam gambar. Sila cuba lagi." },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({ ok: true });
+}

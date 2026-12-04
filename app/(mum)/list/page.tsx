@@ -13,10 +13,13 @@ import {
   Loader2,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
+import SkeletonList from "@/components/SkeletonList";
+import { useToast } from "@/components/Toast";
 import { CATEGORY_LABELS } from "@/lib/items";
 import { buildItemSpeechText } from "@/lib/speech";
 import { useSpeech } from "@/lib/use-speech";
 import { daysUntil, formatMalayDate, isOverdue } from "@/lib/utils/dates";
+import { getErrorMessage } from "@/lib/utils/errors";
 import type { Item, ItemCategory } from "@/lib/supabase/types";
 
 const CATEGORY_ICONS: Record<ItemCategory, LucideIcon> = {
@@ -36,9 +39,9 @@ type ItemGroup = {
 
 export default function ListPage() {
   const [items, setItems] = useState<Item[] | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
   const [markingId, setMarkingId] = useState<string | null>(null);
   const speech = useSpeech();
+  const { showToast } = useToast();
 
   useEffect(() => {
     let cancelled = false;
@@ -85,7 +88,6 @@ export default function ListPage() {
   }, [items]);
 
   async function markAsPaid(item: Item) {
-    setActionError(null);
     setMarkingId(item.id);
     try {
       const res = await fetch(`/api/items/${item.id}`, {
@@ -94,7 +96,7 @@ export default function ListPage() {
         body: JSON.stringify({ status: "sudah_bayar" }),
       });
       if (!res.ok) {
-        setActionError("Tidak dapat menanda bil ini. Sila cuba lagi.");
+        showToast("Tidak dapat menanda bil ini. Sila cuba lagi.", "error");
         return;
       }
       setItems((prev) =>
@@ -110,8 +112,12 @@ export default function ListPage() {
             )
           : prev
       );
-    } catch {
-      setActionError("Tidak dapat menanda bil ini. Sila cuba lagi.");
+      showToast("Sudah ditanda sebagai dibayar. Terima kasih!");
+    } catch (error) {
+      showToast(
+        getErrorMessage(error, "Tidak dapat menanda bil ini. Sila cuba lagi."),
+        "error"
+      );
     } finally {
       setMarkingId(null);
     }
@@ -121,12 +127,6 @@ export default function ListPage() {
     <div className="flex flex-1 flex-col gap-8 py-2 pb-8">
       <h1 className="text-3xl font-bold text-teks">Senarai Bil</h1>
 
-      {actionError && (
-        <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
-          {actionError}
-        </p>
-      )}
-
       {speech.error && (
         <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
           {speech.error}
@@ -134,7 +134,7 @@ export default function ListPage() {
       )}
 
       {items === null ? (
-        <p className="text-2xl text-teks/70">Memuatkan...</p>
+        <SkeletonList rows={3} buttonPlaceholder />
       ) : groups.length === 0 ? (
         <div className="rounded-3xl bg-hijau-lembut p-6 text-center">
           <p className="text-2xl font-bold text-teks">

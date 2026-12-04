@@ -5,14 +5,16 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Camera, Loader2 } from "lucide-react";
 import InstallPrompt from "@/components/mum/InstallPrompt";
+import Onboarding from "@/components/mum/Onboarding";
 import { saveTempResult } from "@/lib/temp-results";
 import { formatMalayDate } from "@/lib/utils/dates";
+import { getErrorMessage } from "@/lib/utils/errors";
 import type { AnalyzedLetter } from "@/lib/ai/analyze-letter";
 import type { Item } from "@/lib/supabase/types";
 
 type AnalyzeResponse = AnalyzedLetter | { error: string };
 
-const FALLBACK_ERROR = "Tidak dapat membaca surat. Sila cuba lagi.";
+const FALLBACK_ERROR = "Tidak dapat baca surat ini. Sila cuba gambar yang lebih jelas.";
 
 export default function MumHomePage() {
   const router = useRouter();
@@ -67,8 +69,8 @@ export default function MumHomePage() {
 
       const tempId = saveTempResult(preview, data);
       router.push(`/result?id=${tempId}`);
-    } catch {
-      setError(FALLBACK_ERROR);
+    } catch (error) {
+      setError(getErrorMessage(error, FALLBACK_ERROR));
     } finally {
       setAnalyzing(false);
       event.target.value = "";
@@ -84,6 +86,8 @@ export default function MumHomePage() {
 
   return (
     <div className="flex flex-1 flex-col gap-10 py-6">
+      <Onboarding />
+
       <div className="space-y-3 text-center">
         <h1 className="text-4xl font-bold tracking-tight text-teks sm:text-5xl">
           Ingat-Ingat

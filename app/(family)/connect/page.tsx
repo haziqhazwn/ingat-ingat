@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import QRCode from "qrcode";
 import { Check, Loader2, QrCode, Send, UserPlus } from "lucide-react";
+import { useToast } from "@/components/Toast";
 
 type FamilyMemberSummary = {
   id: string;
@@ -52,6 +53,7 @@ export default function ConnectPage() {
   const [newRole, setNewRole] = useState<MemberRole>("mum");
   const [busyAdding, setBusyAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  const { showToast } = useToast();
 
   useEffect(() => {
     fetchSummary().then((result) => {
@@ -85,6 +87,7 @@ export default function ConnectPage() {
       }
 
       setNewName("");
+      showToast(`${trimmedName} sudah ditambah.`);
       const refreshed = await fetchSummary();
       if (refreshed.summary) {
         setSummary(refreshed.summary);
@@ -291,7 +294,7 @@ export default function ConnectPage() {
                         <button
                           type="button"
                           onClick={() => copyLink(member)}
-                          className="flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-biru-lembut text-sm font-bold text-utama"
+                          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-biru-lembut text-sm font-bold text-utama"
                         >
                           <Send className="h-4 w-4" aria-hidden="true" />
                           {copiedId === member.id
@@ -339,7 +342,7 @@ export default function ConnectPage() {
                         <button
                           type="button"
                           onClick={() => getCode(member)}
-                          className="h-11 w-full rounded-2xl bg-white text-sm font-bold text-utama ring-1 ring-utama/30"
+                          className="h-12 w-full rounded-2xl bg-white text-sm font-bold text-utama ring-1 ring-utama/30"
                         >
                           Dapatkan kod baru
                         </button>

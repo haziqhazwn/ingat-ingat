@@ -1,31 +1,142 @@
 # Ingat-Ingat
 
-Ingat-ingat lupa? Biar Ingat-Ingat yang ingat.
+> Ingat-ingat lupa? Selesai.
 
-Ingat-Ingat helps elderly family members remember daily tasks through gentle
-reminders, while keeping the whole family in the loop.
+Ingat-Ingat helps an elderly parent ("Mak") manage bills and official letters
+in Malaysia. She takes a photo of a letter, the app reads it and explains it
+in simple Bahasa Melayu (with text-to-speech), and everyone gets gentle
+Telegram reminders before due dates — so nothing gets forgotten and the whole
+family stays in the loop.
 
-## Getting started
+## Who it's for
 
-```bash
-npm install
-cp .env.local.example .env.local
-npm run dev
-```
+- **Mak** — the primary user. Big buttons, huge text, one action per screen,
+  Malay voice input and audio read-outs. No login needed on her phone.
+- **The family** — siblings monitor everything from a dashboard: upcoming and
+  overdue bills, reminders sent, and a manual "Ingatkan" nudge. Protected by
+  a simple family access code.
 
-Open [http://localhost:3000](http://localhost:3000).
+## What it does
+
+- 📷 **Ambil Gambar** — photograph a bill or letter; an AI vision model
+  (ilmu-vision) extracts the type, sender, amount, due date and next steps,
+  explained in simple Malay
+- 🔊 **Dengar** — the explanation is read aloud (browser speech synthesis,
+  with ILMU TTS as fallback)
+- 🎤 **Tambah secara suara** — say "duit kutu 200 setiap 5 haribulan" and a
+  recurring item is created from the voice input
+- 💬 **Telegram reminders** — 3 days before, on the day, and when overdue;
+  Mak can tap "Sudah bayar" right in Telegram and the family is notified
+- 📋 **Senarai bil** — mum's simple list grouped by status (Lewat / Belum
+  bayar / Sudah bayar) with a huge "Sudah bayar" button
+- 📊 **Papan pemantau** — the family dashboard with editing, deletion, manual
+  reminders and photo deletion (privacy)
+- 📱 **PWA** — installable on Android Chrome home screens
+
+## Screenshots
+
+| Screen | Description |
+| --- | --- |
+| Home (mum) | Big "Ambil Gambar" camera button, next bill card |
+| Result | Photo + simple explanation cards, Dengar / Simpan / Betulkan |
+| List | Bills grouped by status with Sudah bayar buttons |
+| Dashboard (family) | Lewat / Akan datang / Sudah bayar sections |
+| Connect | Telegram deep link + QR code per family member |
+
+_Screenshots to be added: place PNGs in `docs/screenshots/` and reference them here._
+
+## Tech stack
+
+- [Next.js 16](https://nextjs.org) (App Router, Turbopack, TypeScript)
+- [Tailwind CSS v4](https://tailwindcss.com) — warm soft blue/green palette
+- [Supabase](https://supabase.com) — Postgres, storage (private `letters`
+  bucket), service-role server clients (auth to come)
+- [ILMU API](https://docs.ilmu.ai) — vision OCR, chat, and TTS models
+  (Malaysian-hosted)
+- Telegram Bot API — reminders and bill updates
+- date-fns (Malay locale), lucide-react, qrcode
+- Hand-written service worker (PWA) — Turbopack ignores webpack PWA plugins
 
 ## Project structure
 
-- `app/` - Next.js App Router pages
+- `app/` - Next.js App Router pages and API routes
 - `app/(mum)/` - mum-facing pages with large buttons and text
-- `app/(family)/` - family dashboard pages
-- `app/api/` - server-side API routes
+- `app/(family)/` - family dashboard pages (behind the access-code gate)
+- `app/api/` - server-side API routes (items, analyze, tts, family, telegram,
+  reminders)
 - `components/` - shared UI components
-- `lib/supabase/` - Supabase client setup (browser, server, admin, types)
-- `lib/telegram/` - Telegram bot utilities
-- `lib/ai/` - AI model calls
+- `lib/` - utilities (supabase, telegram, ai, reminders, speech, dates)
 - `supabase/migrations/` - SQL schema migrations
+- `public/` - manifest, service worker, icons
+
+## Set up locally
+
+```bash
+git clone <repo>
+cd ingat-ingat
+npm install
+cp .env.local.example .env.local
+# fill in the values (see below)
+npm run dev
+```
+
+Open [http://localhost:3000](http://localhost:3000). Mum's home is `/`; the
+family area starts at `/login`.
+
+### Environment variables
+
+| Variable | Purpose |
+| --- | --- |
+| `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon key |
+| `SUPABASE_SERVICE_ROLE_KEY` | server-only; used by API routes (never expose) |
+| `TELEGRAM_BOT_TOKEN` | from @BotFather |
+| `TELEGRAM_BOT_USERNAME` | bot username without @ |
+| `FAMILY_ACCESS_CODE` | login code for the family dashboard |
+| `CRON_SECRET` | bearer token for `/api/reminders/run` |
+| `ILMU_API_KEY` | ILMU API key (vision, chat, TTS) |
+
+### Database
+
+Apply the migration in the Supabase SQL editor (or `supabase db push`):
+
+```sql
+-- supabase/migrations/001_initial_schema.sql
+```
+
+This creates `family_members`, `items`, `reminders_sent`, RLS policies
+(authenticated read/write — the server routes currently use the service-role
+client until auth is added), and the private `letters` storage bucket.
+
+### Testing on a phone through ngrok
+
+`next.config.ts` includes `allowedDevOrigins` for ngrok hostnames — without
+it, the dev server blocks the tunnelled JS and buttons appear dead. See the
+"Testing on a phone through ngrok" section above in this file for details.
+
+## Deploy checklist
+
+1. **Push to GitHub** — no bill photos are committed; images live only in
+   Supabase storage
+2. **Import into Vercel** — `vercel.json` schedules the reminder cron at
+   8am/6pm Malaysia time (00:00/10:00 UTC)
+3. **Set every env var** from the table above in Vercel project settings
+   (especially `CRON_SECRET`, `FAMILY_ACCESS_CODE`, and the Supabase keys)
+4. **Apply the migration** to the production Supabase project
+5. **Register the Telegram webhook**:
+
+   ```bash
+   curl -F "url=https://<your-domain>/api/telegram/webhook" \
+     -F "secret_token=<TELEGRAM_WEBHOOK_SECRET>" \
+     https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook
+   ```
+
+6. **Connect family members** — log in, open Sambung Telegram, add members,
+   and have everyone (including Mak) start the bot from the QR deep link
+7. **Smoke test** — take a photo, save the item, tap "Hantar peringatan
+   sekarang" on the dashboard, and confirm the Telegram message arrives
+8. **Install the PWA** — open the site on Android Chrome and "Add to Home
+   screen"
 
 ## Key routes
 
@@ -39,85 +150,13 @@ Open [http://localhost:3000](http://localhost:3000).
 - `/add` - family manual add item form
 - `GET/POST/PATCH /api/items` - item list, create, update (by `id` in body)
 - `GET/PATCH/DELETE /api/items/[id]` - single item operations
-- `POST /api/tts` - text-to-speech in Malay (audio/mpeg)
+- `DELETE /api/items/[id]/photo` - delete an item's stored photo
+- `POST /api/analyze` - AI reading of bill/letter photos (FormData, "image" field)
 - `POST /api/analyze-voice` - extract a recurring item from Malay voice text
+- `POST /api/tts` - text-to-speech in Malay (audio/mpeg)
 - `POST /api/family/login` - login with family access code (sets cookie)
 - `GET /api/family` - family summary (members + items, gated)
 - `GET/POST /api/family/members` - list/create family members (gated)
 - `POST /api/family/remind` - send a Telegram reminder to mum (gated)
 - `GET/POST /api/reminders/run` - run the automated reminder check (cookie or CRON_SECRET)
 - `POST /api/telegram/webhook` - Telegram bot webhook
-- `POST /api/telegram/connect` - generate a Telegram deep link for a member
-- `POST /api/analyze` - AI reading of bill/letter photos (FormData, "image" field)
-
-## Automated reminders
-
-`checkAndSendReminders()` (in `lib/reminders/check-and-send.ts`) checks every
-unpaid item and sends Telegram reminders 3 days before the due date, on the
-day itself, and once overdue (marking it `lewat`). Duplicates are prevented via
-the `reminders_sent` table. It runs through `GET/POST /api/reminders/run`,
-which accepts either the family cookie or `Authorization: Bearer $CRON_SECRET`.
-
-### Option 1: Vercel Cron (default)
-
-`vercel.json` schedules the endpoint twice daily at 00:00 and 10:00 UTC
-(8am and 6pm Malaysia time). Set `CRON_SECRET` in your Vercel project env —
-Vercel Cron then sends it automatically as the Authorization header.
-
-### Option 2: Supabase scheduled Edge Function
-
-Create `supabase/functions/check-reminders/index.ts`:
-
-```ts
-Deno.serve(async () => {
-  const res = await fetch(
-    `${Deno.env.get("APP_URL")}/api/reminders/run`,
-    { headers: { Authorization: `Bearer ${Deno.env.get("CRON_SECRET")}` } }
-  );
-  return new Response(await res.text(), { status: res.status });
-});
-```
-
-Then schedule it (8am and 6pm Malaysia time, UTC+8):
-
-```bash
-supabase functions schedule check-reminders --cron "0 0,10 * * *"
-```
-
-### Manual trigger
-
-The family dashboard has a "Hantar peringatan sekarang" button that calls the
-same endpoint — useful for testing and as a backup if the cron doesn't fire.
-
-## PWA (installable app)
-
-Ingat-Ingat is installable on Android Chrome. The service worker is
-hand-written at `public/sw.js` (cache-first for static assets and icons,
-network-first for pages, API routes never cached) and registered by
-`components/PwaRegister.tsx` — no next-pwa plugin, because this project
-builds with Turbopack, which ignores webpack-based PWA plugins.
-
-Mum's home page shows a "Pasang Ingat-Ingat di telefon" banner (via
-`beforeinstallprompt`, remembered in `localStorage`).
-
-To verify: deploy to Vercel, open the site on Android Chrome, tap
-"Add to Home Screen" (or the Pasang banner), and confirm the app opens
-standalone with the icon.
-
-## Testing on a phone through ngrok
-
-Next.js dev blocks cross-origin requests by default, so a tunnel like
-`ngrok http 3000` serves pages with broken JavaScript (buttons appear but do
-nothing). `next.config.ts` lists `allowedDevOrigins` for the common ngrok
-hostnames (`*.ngrok-free.dev`, `*.ngrok.app`, `*.ngrok.io`). If your tunnel
-uses a different domain, add it there and restart `npm run dev`.
-
-## Telegram webhook setup
-
-After deploying, register the webhook once:
-
-```bash
-curl -F "url=https://<your-domain>/api/telegram/webhook" \
-  -F "secret_token=<TELEGRAM_WEBHOOK_SECRET>" \
-  https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook
-```

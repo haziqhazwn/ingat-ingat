@@ -8,6 +8,7 @@ import Button from "@/components/Button";
 import InfoCard from "@/components/mum/InfoCard";
 import { CATEGORY_LABELS, ITEM_CATEGORIES } from "@/lib/items";
 import { formatMalayDate } from "@/lib/utils/dates";
+import { getErrorMessage } from "@/lib/utils/errors";
 import {
   isSpeechRecognitionSupported,
   listenForMalaySpeech,
@@ -93,8 +94,10 @@ export default function VoiceAddPage() {
 
       setDraft(data);
       setPhase("confirm");
-    } catch {
-      setError("Tidak dapat memahami suara anda. Sila cuba lagi.");
+    } catch (error) {
+      setError(
+        getErrorMessage(error, "Tidak dapat memahami suara anda. Sila cuba lagi.")
+      );
       setPhase("idle");
     }
   }
@@ -164,8 +167,8 @@ export default function VoiceAddPage() {
 
       setPhase("saved");
       setTimeout(() => router.push("/list"), 1500);
-    } catch {
-      setError(SAVE_ERROR_MESSAGE);
+    } catch (error) {
+      setError(getErrorMessage(error, SAVE_ERROR_MESSAGE));
       setPhase("confirm");
     }
   }

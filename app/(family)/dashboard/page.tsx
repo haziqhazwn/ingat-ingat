@@ -2,9 +2,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, Loader2, Pencil, Trash2 } from "lucide-react";
+import { Bell, ImageOff, Loader2, Pencil, Trash2 } from "lucide-react";
+import SkeletonList from "@/components/SkeletonList";
+import { useToast } from "@/components/Toast";
 import { CATEGORY_LABELS, isItemCategory } from "@/lib/items";
 import { daysUntil, formatMalayDate, isOverdue } from "@/lib/utils/dates";
+import { getErrorMessage } from "@/lib/utils/errors";
 import type { ReminderRunSummary } from "@/lib/reminders/check-and-send";
 import type { Item, ItemCategory, ItemStatus } from "@/lib/supabase/types";
 
@@ -62,9 +65,8 @@ export default function FamilyDashboardPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
-  const [notice, setNotice] = useState<string | null>(null);
-  const [noticeError, setNoticeError] = useState<string | null>(null);
   const [remindersRunning, setRemindersRunning] = useState(false);
+  const { showToast } = useToast();
 
   useEffect(() => {
     fetchFamilySummary().then((result) => {
@@ -153,8 +155,6 @@ export default function FamilyDashboardPage() {
   }, [summary]);
 
   function startEditing(item: Item) {
-    setNotice(null);
-    setNoticeError(null);
     setEditDraft({
       title: item.title,
       category: isItemCategory(item.category) ? item.category : "lain-lain",
@@ -173,7 +173,6 @@ export default function FamilyDashboardPage() {
   async function saveEdit(item: Item) {
     if (!editDraft) return;
     setBusyItemId(item.id);
-    setNoticeError(null);
 
     try {
       const parsedJumlah =
@@ -192,7 +191,7 @@ export default function FamilyDashboardPage() {
       const data = (await res.json()) as { item?: Item; error?: string };
 
       if (!res.ok || !data.item) {
-        setNoticeError(data.error ?? "Tidak dapat mengemas kini item.");
+        showToast(data.error ?? "Tidak dapat mengemas kini item.", "error");
         return;
       }
 
@@ -207,9 +206,12 @@ export default function FamilyDashboardPage() {
           : prev
       );
       cancelEditing();
-      setNotice("Perubahan sudah disimpan.");
-    } catch {
-      setNoticeError("Tidak dapat mengemas kini item. Sila cuba lagi.");
+      showToast("Perubahan sudah disimpan.");
+    } catch (error) {
+      showToast(
+        getErrorMessage(error, "Tidak dapat mengemas kini item. Sila cuba lagi."),
+        "error"
+      );
     } finally {
       setBusyItemId(null);
     }
@@ -218,13 +220,11 @@ export default function FamilyDashboardPage() {
   async function deleteItem(item: Item) {
     if (!window.confirm(`Padam "${item.title}"?`)) return;
     setBusyItemId(item.id);
-    setNotice(null);
-    setNoticeError(null);
 
     try {
       const res = await fetch(`/api/items/${item.id}`, { method: "DELETE" });
       if (!res.ok) {
-        setNoticeError("Tidak dapat memadam item. Sila cuba lagi.");
+        showToast("Tidak dapat memadam item. Sila cuba lagi.", "error");
         return;
       }
       setSummary((prev) =>
@@ -232,9 +232,47 @@ export default function FamilyDashboardPage() {
           ? { ...prev, items: prev.items.filter((entry) => entry.id !== item.id) }
           : prev
       );
-      setNotice("Item sudah dipadam.");
-    } catch {
-      setNoticeError("Tidak dapat memadam item. Sila cuba lagi.");
+      showToast("Item sudah dipadam.");
+    } catch (error) {
+      showToast(
+        getErrorMessage(error, "Tidak dapat memadam item. Sila cuba lagi."),
+        "error"
+      );
+    } finally {
+      setBusyItemId(null);
+    }
+  }
+
+  async function deletePhoto(item: Item) {
+    if (!window.confirm(`Padam gambar untuk "${item.title}"?`)) return;
+    setBusyItemId(item.id);
+
+    try {
+      const res = await fetch(`/api/items/${item.id}/photo`, {
+        method: "DELETE",
+      });
+      if (!res.ok) {
+        showToast("Tidak dapat memadam gambar. Sila cuba lagi.", "error");
+        return;
+      }
+      setSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              items: prev.items.map((entry) =>
+                entry.id === item.id
+                  ? { ...entry, source_image_url: null }
+                  : entry
+              ),
+            }
+          : prev
+      );
+      showToast("Gambar sudah dipadam.");
+    } catch (error) {
+      showToast(
+        getErrorMessage(error, "Tidak dapat memadam gambar. Sila cuba lagi."),
+        "error"
+      );
     } finally {
       setBusyItemId(null);
     }
@@ -242,8 +280,6 @@ export default function FamilyDashboardPage() {
 
   async function remind(item: Item) {
     setBusyItemId(item.id);
-    setNotice(null);
-    setNoticeError(null);
 
     try {
       const res = await fetch("/api/family/remind", {
@@ -254,12 +290,15 @@ export default function FamilyDashboardPage() {
       const data = (await res.json()) as { ok?: boolean; error?: string };
 
       if (!res.ok || !data.ok) {
-        setNoticeError(data.error ?? "Tidak dapat hantar peringatan.");
+        showToast(data.error ?? "Tidak dapat hantar peringatan.", "error");
         return;
       }
-      setNotice(`Peringatan sudah dihantar ke ${mumName} melalui Telegram.`);
-    } catch {
-      setNoticeError("Tidak dapat hantar peringatan. Sila cuba lagi.");
+      showToast(`Peringatan sudah dihantar ke ${mumName} melalui Telegram.`);
+    } catch (error) {
+      showToast(
+        getErrorMessage(error, "Tidak dapat hantar peringatan. Sila cuba lagi."),
+        "error"
+      );
     } finally {
       setBusyItemId(null);
     }
@@ -267,8 +306,6 @@ export default function FamilyDashboardPage() {
 
   async function runRemindersNow() {
     setRemindersRunning(true);
-    setNotice(null);
-    setNoticeError(null);
 
     try {
       const res = await fetch("/api/reminders/run", { method: "POST" });
@@ -279,12 +316,12 @@ export default function FamilyDashboardPage() {
       };
 
       if (!res.ok || !data.ok || !data.summary) {
-        setNoticeError(data.error ?? "Tidak dapat menghantar peringatan.");
+        showToast(data.error ?? "Tidak dapat menghantar peringatan.", "error");
         return;
       }
 
       const runSummary = data.summary;
-      setNotice(
+      showToast(
         `Peringatan dihantar: ${runSummary.mumRemindersSent} ke Mak, ${runSummary.familyRemindersSent} ke ahli keluarga` +
           (runSummary.itemsMarkedLewat > 0
             ? `, ${runSummary.itemsMarkedLewat} item ditanda lewat`
@@ -292,15 +329,20 @@ export default function FamilyDashboardPage() {
           (runSummary.skippedDuplicates > 0
             ? `, ${runSummary.skippedDuplicates} disahkan (sudah dihantar)`
             : "") +
-          "."
+          ".",
+        "success",
+        6000
       );
 
       const refreshed = await fetchFamilySummary();
       if (refreshed.summary) {
         setSummary(refreshed.summary);
       }
-    } catch {
-      setNoticeError("Tidak dapat menghantar peringatan. Sila cuba lagi.");
+    } catch (error) {
+      showToast(
+        getErrorMessage(error, "Tidak dapat menghantar peringatan. Sila cuba lagi."),
+        "error"
+      );
     } finally {
       setRemindersRunning(false);
     }
@@ -360,21 +402,12 @@ export default function FamilyDashboardPage() {
         )}
       </button>
 
-      {notice && (
-        <p className="rounded-2xl bg-hijau-lembut px-4 py-3 text-sm text-teks">
-          {notice}
-        </p>
-      )}
-      {noticeError && (
-        <p className="rounded-2xl bg-amber-50 px-4 py-3 text-sm text-amber-900 ring-1 ring-amber-300">
-          {noticeError}
-        </p>
-      )}
-
       {summary === null ? (
-        <p className="text-lg text-teks/70">
-          {loadError ?? "Memuatkan..."}
-        </p>
+        loadError ? (
+          <p className="text-lg text-teks/70">{loadError}</p>
+        ) : (
+          <SkeletonList rows={4} compact />
+        )
       ) : sections.length === 0 ? (
         <div className="rounded-3xl bg-white p-6 text-center ring-1 ring-biru/10">
           <p className="text-lg font-semibold text-teks">
@@ -411,6 +444,7 @@ export default function FamilyDashboardPage() {
                       onCancelEdit={cancelEditing}
                       onSaveEdit={() => saveEdit(item)}
                       onDelete={() => deleteItem(item)}
+                      onDeletePhoto={() => deletePhoto(item)}
                       onRemind={() => remind(item)}
                     />
                   </li>
@@ -435,6 +469,7 @@ function ItemCard({
   onCancelEdit,
   onSaveEdit,
   onDelete,
+  onDeletePhoto,
   onRemind,
 }: {
   item: Item;
@@ -447,6 +482,7 @@ function ItemCard({
   onCancelEdit: () => void;
   onSaveEdit: () => void;
   onDelete: () => void;
+  onDeletePhoto: () => void;
   onRemind: () => void;
 }) {
   const isPaid = item.status === "sudah_bayar";
@@ -488,6 +524,12 @@ function ItemCard({
           <ActionButton onClick={onRemind} tone="utama">
             <Bell className="h-4 w-4" aria-hidden="true" />
             Ingatkan
+          </ActionButton>
+        )}
+        {item.source_image_url !== null && (
+          <ActionButton onClick={onDeletePhoto} tone="merah">
+            <ImageOff className="h-4 w-4" aria-hidden="true" />
+            Padam gambar
           </ActionButton>
         )}
         <ActionButton onClick={onDelete} tone="merah">
@@ -700,7 +742,7 @@ function ActionButton({
     <button
       type="button"
       onClick={onClick}
-      className={`flex items-center gap-1.5 rounded-xl px-3 py-2 text-sm font-bold transition-colors ${tones[tone]}`}
+      className={`flex h-12 items-center gap-1.5 rounded-xl px-4 text-sm font-bold transition-colors ${tones[tone]}`}
     >
       {children}
     </button>

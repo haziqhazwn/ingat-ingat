@@ -57,7 +57,7 @@ export async function POST(request: Request) {
     return NextResponse.json(
       {
         error:
-          "Mak belum disambungkan ke Telegram. Sambung dahulu di halaman Sambung.",
+          "Mak belum disambungkan ke Telegram. Buka halaman 'Sambung Telegram', dapatkan kod untuk Mak, dan ikut arahan di telefon Mak.",
       },
       { status: 409 }
     );
