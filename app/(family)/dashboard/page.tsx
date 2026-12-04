@@ -69,6 +69,12 @@ export default function FamilyDashboardPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
+  const [paidConfirmItem, setPaidConfirmItem] = useState<Item | null>(null);
+  const [paidBusy, setPaidBusy] = useState(false);
+  const [paidResult, setPaidResult] = useState<{
+    item: Item;
+    warning: string | null;
+  } | null>(null);
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -343,9 +349,10 @@ export default function FamilyDashboardPage() {
     }
   }
 
-  async function markPaid(item: Item) {
-    if (!me) return;
-    setBusyItemId(item.id);
+  async function confirmMarkPaid() {
+    const item = paidConfirmItem;
+    if (!item || !me || paidBusy) return;
+    setPaidBusy(true);
 
     try {
       const res = await fetch("/api/family/mark-paid", {
@@ -361,6 +368,7 @@ export default function FamilyDashboardPage() {
       };
 
       if (!res.ok || !data.ok || !data.item) {
+        setPaidConfirmItem(null);
         showToast(
           data.error ?? "Tidak dapat menanda item sebagai sudah bayar.",
           "error"
@@ -380,12 +388,10 @@ export default function FamilyDashboardPage() {
           : prev
       );
 
-      if (data.warning) {
-        showToast(data.warning, "error", 6000);
-      } else {
-        showToast("Berjaya! Mak dan adik-beradik telah dimaklumkan.", "success");
-      }
+      setPaidConfirmItem(null);
+      setPaidResult({ item: updated, warning: data.warning ?? null });
     } catch (error) {
+      setPaidConfirmItem(null);
       showToast(
         getErrorMessage(
           error,
@@ -394,7 +400,7 @@ export default function FamilyDashboardPage() {
         "error"
       );
     } finally {
-      setBusyItemId(null);
+      setPaidBusy(false);
     }
   }
 
@@ -564,7 +570,7 @@ export default function FamilyDashboardPage() {
                       editing={editingId === item.id && editDraft !== null}
                       editDraft={editDraft}
                       onEditDraftChange={setEditDraft}
-                      onMarkPaid={() => markPaid(item)}
+                      onMarkPaid={() => setPaidConfirmItem(item)}
                       onStartEdit={() => startEditing(item)}
                       onCancelEdit={cancelEditing}
                       onSaveEdit={() => saveEdit(item)}
@@ -579,6 +585,133 @@ export default function FamilyDashboardPage() {
           ))}
         </div>
       )}
+
+      {paidConfirmItem && (
+        <PaidConfirmDialog
+          item={paidConfirmItem}
+          mumName={mumName}
+          busy={paidBusy}
+          onConfirm={confirmMarkPaid}
+          onCancel={() => setPaidConfirmItem(null)}
+        />
+      )}
+
+      {paidResult && (
+        <PaidSuccessDialog
+          item={paidResult.item}
+          warning={paidResult.warning}
+          onClose={() => setPaidResult(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+function PaidConfirmDialog({
+  item,
+  mumName,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  item: Item;
+  mumName: string;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="paid-confirm-title"
+      onClick={onCancel}
+    >
+      <div
+        className="w-full max-w-sm space-y-5 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-biru/10"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 id="paid-confirm-title" className="text-xl font-bold text-teks">
+          Sahkan Pembayaran
+        </h2>
+        <p className="text-lg leading-relaxed text-teks/80">
+          Adakah anda sudah bayar{" "}
+          <span className="font-bold text-teks">{item.title}</span> untuk{" "}
+          {mumName}?
+        </p>
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-hijau text-lg font-bold text-white shadow-md transition-colors hover:bg-hijau/90 disabled:opacity-60"
+          >
+            {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+            Ya, sudah bayar
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="h-12 rounded-2xl bg-hijau-lembut text-base font-bold text-teks transition-colors hover:bg-hijau/80 disabled:opacity-60"
+          >
+            Belum lagi
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function PaidSuccessDialog({
+  item,
+  warning,
+  onClose,
+}: {
+  item: Item;
+  warning: string | null;
+  onClose: () => void;
+}) {
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="paid-success-title"
+      onClick={onClose}
+    >
+      <div
+        className="w-full max-w-sm space-y-5 rounded-3xl bg-white p-6 text-center shadow-xl ring-1 ring-biru/10"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-hijau-lembut">
+          <CheckCircle2 className="h-10 w-10 text-hijau" aria-hidden="true" />
+        </span>
+        <h2 id="paid-success-title" className="text-xl font-bold text-teks">
+          Alhamdulillah, sudah bayar! ❤️
+        </h2>
+        <p className="text-lg leading-relaxed text-teks/80">
+          Anda sudah bayar{" "}
+          <span className="font-bold text-teks">{item.title}</span> untuk Mak.
+        </p>
+        {warning ? (
+          <p className="rounded-2xl bg-amber-50 px-4 py-3 text-left text-base text-amber-900 ring-1 ring-amber-300">
+            {warning}
+          </p>
+        ) : (
+          <p className="text-base text-teks/60">
+            Mak dan adik-beradik telah dimaklumkan melalui Telegram.
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={onClose}
+          className="h-12 w-full rounded-2xl bg-utama text-lg font-bold text-white shadow-md transition-colors hover:bg-biru"
+        >
+          Tutup
+        </button>
+      </div>
     </div>
   );
 }
