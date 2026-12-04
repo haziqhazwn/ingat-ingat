@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, Check, CheckCircle2, ImageOff, Link2, Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Bell, Check, CheckCircle2, ImageOff, Link2, Loader2, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
 import BackHomeLink from "@/components/BackHomeLink";
 import SkeletonList from "@/components/SkeletonList";
 import { useToast } from "@/components/Toast";
@@ -510,7 +510,11 @@ export default function FamilyDashboardPage() {
           )}
         </div>
         <nav className="flex flex-wrap items-center gap-3 text-sm font-semibold">
-          <Link href="/add" className="text-utama underline-offset-4 hover:underline">
+          <Link
+            href="/add"
+            className="flex h-10 items-center gap-2 rounded-xl bg-biru-tua px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-biru/80"
+          >
+            <Plus className="h-4 w-4" aria-hidden="true" />
             {t("add_bill")}
           </Link>
           <button
@@ -542,7 +546,8 @@ export default function FamilyDashboardPage() {
               )}
             </>
           ) : (
-            <span className="rounded-full bg-hijau-lembut px-4 py-2 text-sm font-bold text-hijau-tua ring-1 ring-hijau/30">
+            <span className="flex items-center gap-2 rounded-full bg-hijau-lembut px-4 py-2 text-sm font-bold text-hijau-tua ring-1 ring-hijau/30">
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
               {t("all_paid_group")}
             </span>
           )}

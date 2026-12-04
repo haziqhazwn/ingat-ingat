@@ -267,7 +267,7 @@ export default function ConnectPage() {
                     </p>
                   </div>
                   {isConnected ? (
-                    <span className="flex items-center gap-1.5 rounded-full bg-hijau-lembut px-4 py-1.5 text-sm font-bold text-hijau">
+                    <span className="flex items-center gap-1.5 rounded-full bg-hijau-lembut px-4 py-1.5 text-sm font-bold text-hijau-tua">
                       <Check className="h-4 w-4" aria-hidden="true" />
                       {t("connected_badge")}
                     </span>
