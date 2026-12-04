@@ -103,6 +103,7 @@ Apply the migration in the Supabase SQL editor (or `supabase db push`):
 ```sql
 -- supabase/migrations/001_initial_schema.sql
 -- supabase/migrations/002_member_auth.sql  (password + phone columns)
+-- supabase/migrations/003_item_paid_tracking.sql  (paid_by + paid_at columns)
 ```
 
 This creates `family_members`, `items`, `reminders_sent`, RLS policies
@@ -188,6 +189,9 @@ the old one automatically.
 - `GET/POST /api/family/members` - list/create family members (gated)
 - `POST /api/family/remind` - "Ingatkan": sends Telegram to the logged-in
   sibling and to Mak (gated)
+- `POST /api/family/mark-paid` - "Sudah Bayar" on a sibling's behalf: marks
+  the item paid (items.paid_by / paid_at), notifies Mak and the other
+  siblings on Telegram (gated)
 - `GET /api/telegram/mum-link` - Mak's Telegram connection status + deep
   link for the button on mum's home page
 - `GET/POST /api/reminders/run` - run the automated reminder check (cookie or CRON_SECRET)

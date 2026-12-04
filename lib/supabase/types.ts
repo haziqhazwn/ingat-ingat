@@ -55,6 +55,8 @@ export type Database = {
           ai_explanation: Json | null;
           confidence: string | null;
           created_by: string | null;
+          paid_by: string | null;
+          paid_at: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -70,6 +72,8 @@ export type Database = {
           ai_explanation?: Json | null;
           confidence?: string | null;
           created_by?: string | null;
+          paid_by?: string | null;
+          paid_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -85,6 +89,8 @@ export type Database = {
           ai_explanation?: Json | null;
           confidence?: string | null;
           created_by?: string | null;
+          paid_by?: string | null;
+          paid_at?: string | null;
           created_at?: string;
           updated_at?: string;
         };

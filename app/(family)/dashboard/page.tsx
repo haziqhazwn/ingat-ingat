@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, CheckCircle2, ImageOff, Link2, Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import { Bell, Check, CheckCircle2, ImageOff, Link2, Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import BackHomeLink from "@/components/BackHomeLink";
 import SkeletonList from "@/components/SkeletonList";
 import { useToast } from "@/components/Toast";
@@ -343,6 +343,61 @@ export default function FamilyDashboardPage() {
     }
   }
 
+  async function markPaid(item: Item) {
+    if (!me) return;
+    setBusyItemId(item.id);
+
+    try {
+      const res = await fetch("/api/family/mark-paid", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ item_id: item.id, member_id: me.id }),
+      });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        item?: Item;
+        warning?: string | null;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok || !data.item) {
+        showToast(
+          data.error ?? "Tidak dapat menanda item sebagai sudah bayar.",
+          "error"
+        );
+        return;
+      }
+
+      const updated = data.item;
+      setSummary((prev) =>
+        prev
+          ? {
+              ...prev,
+              items: prev.items.map((entry) =>
+                entry.id === item.id ? updated : entry
+              ),
+            }
+          : prev
+      );
+
+      if (data.warning) {
+        showToast(data.warning, "error", 6000);
+      } else {
+        showToast("Berjaya! Mak dan adik-beradik telah dimaklumkan.", "success");
+      }
+    } catch (error) {
+      showToast(
+        getErrorMessage(
+          error,
+          "Tidak dapat menanda item sebagai sudah bayar. Sila cuba lagi."
+        ),
+        "error"
+      );
+    } finally {
+      setBusyItemId(null);
+    }
+  }
+
   async function remind(item: Item) {
     if (!me) return;
     setBusyItemId(item.id);
@@ -509,6 +564,7 @@ export default function FamilyDashboardPage() {
                       editing={editingId === item.id && editDraft !== null}
                       editDraft={editDraft}
                       onEditDraftChange={setEditDraft}
+                      onMarkPaid={() => markPaid(item)}
                       onStartEdit={() => startEditing(item)}
                       onCancelEdit={cancelEditing}
                       onSaveEdit={() => saveEdit(item)}
@@ -534,6 +590,7 @@ function ItemCard({
   editing,
   editDraft,
   onEditDraftChange,
+  onMarkPaid,
   onStartEdit,
   onCancelEdit,
   onSaveEdit,
@@ -547,6 +604,7 @@ function ItemCard({
   editing: boolean;
   editDraft: EditDraft | null;
   onEditDraftChange: (draft: EditDraft) => void;
+  onMarkPaid: () => void;
   onStartEdit: () => void;
   onCancelEdit: () => void;
   onSaveEdit: () => void;
@@ -580,11 +638,20 @@ function ItemCard({
           {isPaid && item.recurrence !== null && (
             <p className="text-sm text-teks/60">Kitaran: {item.recurrence}</p>
           )}
+          {isPaid && item.paid_by !== null && (
+            <p className="text-sm text-teks/60">Dibayar oleh: {item.paid_by}</p>
+          )}
         </div>
         <StatusBadge status={item.status} />
       </div>
 
       <div className="mt-3 flex flex-wrap gap-2">
+        {!isPaid && (
+          <ActionButton onClick={onMarkPaid} tone="hijau">
+            <Check className="h-4 w-4" aria-hidden="true" />
+            Sudah Bayar
+          </ActionButton>
+        )}
         <ActionButton onClick={onStartEdit} tone="biru">
           <Pencil className="h-4 w-4" aria-hidden="true" />
           Edit
@@ -798,13 +865,14 @@ function ActionButton({
   children,
 }: {
   onClick: () => void;
-  tone: "biru" | "utama" | "merah";
+  tone: "biru" | "utama" | "merah" | "hijau";
   children: React.ReactNode;
 }) {
   const tones = {
     biru: "bg-biru-lembut text-utama hover:bg-biru/20",
     utama: "bg-utama text-white shadow-sm hover:bg-biru",
     merah: "bg-red-50 text-red-700 hover:bg-red-100",
+    hijau: "bg-hijau text-white shadow-sm hover:bg-hijau/90",
   } as const;
 
   return (
