@@ -37,8 +37,9 @@ export async function POST(request: Request) {
   }
 
   try {
+    const language = formData.get("language") === "en" ? "en" : "bm";
     const imageBase64 = await imageToBase64(file);
-    const result = await analyzeLetter(imageBase64);
+    const result = await analyzeLetter(imageBase64, undefined, language);
     return NextResponse.json(result);
   } catch (error) {
     console.error("Analyze letter error:", error);

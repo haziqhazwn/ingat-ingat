@@ -2,6 +2,12 @@ import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { hasFamilyAccess } from "@/lib/family-session";
 import { sendTelegramMessage } from "@/lib/telegram/bot";
+import {
+  isMakBotRole,
+  memberLanguage,
+  siblingPaidForMak,
+  siblingPaidMessage,
+} from "@/lib/telegram/messages";
 
 type MarkPaidBody = {
   item_id?: unknown;
@@ -96,23 +102,19 @@ export async function POST(request: Request) {
 
   const { data: members } = await supabase
     .from("family_members")
-    .select("id, name, role, telegram_chat_id")
+    .select("id, name, role, telegram_chat_id, language")
     .order("created_at", { ascending: true });
 
   const allMembers = members ?? [];
   const mak = allMembers.find(
-    (member) =>
-      member.role.toLowerCase() === "mum" && member.telegram_chat_id !== null
+    (member) => isMakBotRole(member.role) && member.telegram_chat_id !== null
   );
   const otherSiblings = allMembers.filter(
     (member) =>
-      member.role.toLowerCase() !== "mum" &&
+      !isMakBotRole(member.role) &&
       member.telegram_chat_id !== null &&
       member.id !== sibling.id
   );
-
-  const amountPart =
-    item.amount !== null ? ` (RM${item.amount.toFixed(2)})` : "";
 
   let warning: string | null = null;
 
@@ -120,7 +122,11 @@ export async function POST(request: Request) {
     try {
       await sendTelegramMessage(
         mak.telegram_chat_id,
-        `Mak, ${sibling.name} sudah bayar ${item.title}${amountPart}. Doakan ${sibling.name} murah rezeki ya mak! Sayanggg Mak ❤️`
+        siblingPaidForMak(memberLanguage(mak.language), {
+          name: sibling.name,
+          title: item.title,
+          amount: item.amount,
+        })
       );
     } catch (error) {
       console.error("Notify mak of payment error:", error);
@@ -135,7 +141,11 @@ export async function POST(request: Request) {
     try {
       await sendTelegramMessage(
         member.telegram_chat_id,
-        `${sibling.name} sudah bayar ${item.title}${amountPart} untuk Mak.`
+        siblingPaidMessage(memberLanguage(member.language), {
+          name: sibling.name,
+          title: item.title,
+          amount: item.amount,
+        })
       );
     } catch (error) {
       console.error(`Notify sibling ${member.name} of payment error:`, error);

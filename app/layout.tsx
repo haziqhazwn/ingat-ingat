@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import Header from "@/components/Header";
 import PwaRegister from "@/components/PwaRegister";
 import ToastProvider from "@/components/Toast";
+import { LanguageProvider } from "@/lib/i18n";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -46,10 +47,12 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col bg-krim font-sans text-teks">
-        <ToastProvider>
-          <Header />
-          <main className="flex flex-1 flex-col">{children}</main>
-        </ToastProvider>
+        <LanguageProvider>
+          <ToastProvider>
+            <Header />
+            <main className="flex flex-1 flex-col">{children}</main>
+          </ToastProvider>
+        </LanguageProvider>
         <PwaRegister />
       </body>
     </html>

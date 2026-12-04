@@ -2,30 +2,31 @@
 
 import { useState, useSyncExternalStore } from "react";
 import { Bell, BookOpenText, Camera } from "lucide-react";
+import { useLanguage, type TranslationKey } from "@/lib/i18n";
 
 const ONBOARDING_KEY = "ingat:onboarding-done";
 
 type OnboardingStep = {
   icon: typeof Camera;
-  title: string;
-  text: string;
+  titleKey: TranslationKey;
+  textKey: TranslationKey;
 };
 
 const STEPS: OnboardingStep[] = [
   {
     icon: Camera,
-    title: "Ambil gambar surat atau bil",
-    text: "Tekan butang hijau besar dan ambil gambar surat yang anda terima.",
+    titleKey: "onboarding_step1_title",
+    textKey: "onboarding_step1_text",
   },
   {
     icon: BookOpenText,
-    title: "Ingat-Ingat akan terangkan dalam bahasa mudah",
-    text: "Tidak perlu baca surat yang susah. Kami baca dan terangkan untuk anda.",
+    titleKey: "onboarding_step2_title",
+    textKey: "onboarding_step2_text",
   },
   {
     icon: Bell,
-    title: "Anda akan dapat peringatan melalui Telegram",
-    text: "Kami akan ingatkan anda sebelum tarikh akhir bayaran.",
+    titleKey: "onboarding_step3_title",
+    textKey: "onboarding_step3_text",
   },
 ];
 
@@ -42,6 +43,7 @@ function getServerSnapshot(): undefined {
 }
 
 export default function Onboarding() {
+  const { t } = useLanguage();
   const [dismissed, setDismissed] = useState(false);
   const [step, setStep] = useState(0);
   const doneSnapshot = useSyncExternalStore(
@@ -81,8 +83,8 @@ export default function Onboarding() {
           <Icon className="h-12 w-12" aria-hidden="true" />
         </div>
         <div className="space-y-3">
-          <h2 className="text-3xl font-bold text-teks">{current.title}</h2>
-          <p className="text-xl text-teks/70">{current.text}</p>
+          <h2 className="text-3xl font-bold text-teks">{t(current.titleKey)}</h2>
+          <p className="text-xl text-teks/70">{t(current.textKey)}</p>
         </div>
       </div>
 
@@ -93,7 +95,7 @@ export default function Onboarding() {
             onClick={finish}
             className="flex min-h-20 w-full items-center justify-center rounded-3xl bg-hijau px-6 text-2xl font-bold text-white shadow-lg shadow-hijau/30 transition-colors hover:bg-hijau/90 active:scale-[0.98]"
           >
-            Faham, mula!
+            {t("onboarding_done")}
           </button>
         ) : (
           <button
@@ -101,7 +103,7 @@ export default function Onboarding() {
             onClick={() => setStep(step + 1)}
             className="flex min-h-20 w-full items-center justify-center rounded-3xl bg-utama px-6 text-2xl font-bold text-white shadow-lg shadow-utama/30 transition-colors hover:bg-utama/90 active:scale-[0.98]"
           >
-            Seterusnya
+            {t("onboarding_next")}
           </button>
         )}
       </div>

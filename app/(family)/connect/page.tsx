@@ -5,6 +5,7 @@ import Link from "next/link";
 import QRCode from "qrcode";
 import { Check, Loader2, QrCode, Send, UserPlus } from "lucide-react";
 import { useToast } from "@/components/Toast";
+import { useLanguage } from "@/lib/i18n";
 
 type FamilyMemberSummary = {
   id: string;
@@ -24,6 +25,7 @@ type MemberRole = "mum" | "family";
 
 async function fetchSummary(): Promise<{
   summary?: FamilySummary;
+  failed?: boolean;
   error?: string;
 }> {
   try {
@@ -31,16 +33,18 @@ async function fetchSummary(): Promise<{
     const data = (await res.json()) as FamilySummary | { error: string };
     if (!res.ok || "error" in data) {
       return {
-        error: "error" in data ? data.error : "Tidak dapat membaca data.",
+        failed: true,
+        error: "error" in data ? data.error : undefined,
       };
     }
     return { summary: data };
   } catch {
-    return { error: "Tidak dapat membaca data." };
+    return { failed: true };
   }
 }
 
 export default function ConnectPage() {
+  const { t } = useLanguage();
   const [summary, setSummary] = useState<FamilySummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [links, setLinks] = useState<Record<string, string>>({});
@@ -60,7 +64,7 @@ export default function ConnectPage() {
       if (result.summary) {
         setSummary(result.summary);
       } else {
-        setLoadError(result.error ?? "Tidak dapat membaca data.");
+        setLoadError(result.error ?? t("load_error"));
       }
     });
   }, []);
@@ -82,19 +86,19 @@ export default function ConnectPage() {
       const data = (await res.json()) as { member?: unknown; error?: string };
 
       if (!res.ok || !data.member) {
-        setAddError(data.error ?? "Tidak dapat menambah ahli keluarga.");
+        setAddError(data.error ?? t("add_member_error"));
         return;
       }
 
       setNewName("");
-      showToast(`${trimmedName} sudah ditambah.`);
+      showToast(t("member_added", { name: trimmedName }));
       const refreshed = await fetchSummary();
       if (refreshed.summary) {
         setSummary(refreshed.summary);
         setLoadError(null);
       }
     } catch {
-      setAddError("Tidak dapat menambah ahli keluarga. Sila cuba lagi.");
+      setAddError(t("add_member_error_retry"));
     } finally {
       setBusyAdding(false);
     }
@@ -116,7 +120,7 @@ export default function ConnectPage() {
       };
 
       if (!res.ok || !data.link) {
-        setError(data.error ?? "Tidak dapat mendapatkan kod. Sila cuba lagi.");
+        setError(data.error ?? t("get_code_error"));
         return;
       }
 
@@ -124,7 +128,7 @@ export default function ConnectPage() {
       const qr = await QRCode.toDataURL(data.link, { width: 220, margin: 1 });
       setQrCodes((prev) => ({ ...prev, [member.id]: qr }));
     } catch {
-      setError("Tidak dapat mendapatkan kod. Sila cuba lagi.");
+      setError(t("get_code_error"));
     } finally {
       setBusyId(null);
     }
@@ -138,7 +142,7 @@ export default function ConnectPage() {
       setCopiedId(member.id);
       window.setTimeout(() => setCopiedId(null), 2000);
     } catch {
-      setError("Tidak dapat menyalin pautan.");
+      setError(t("copy_error"));
     }
   }
 
@@ -147,12 +151,12 @@ export default function ConnectPage() {
   return (
     <div className="flex flex-col gap-6 py-2 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-teks">Sambung Telegram</h1>
+        <h1 className="text-2xl font-bold text-teks">{t("connect_telegram")}</h1>
         <Link
           href="/dashboard"
           className="text-sm font-semibold text-utama underline-offset-4 hover:underline"
         >
-          &larr; Kembali ke papan pemantau
+          &larr; {t("back_to_dashboard")}
         </Link>
       </div>
 
@@ -166,7 +170,7 @@ export default function ConnectPage() {
         onSubmit={handleAddMember}
         className="space-y-4 rounded-3xl bg-white p-5 ring-1 ring-biru/10"
       >
-        <p className="text-lg font-bold text-teks">Tambah ahli keluarga</p>
+        <p className="text-lg font-bold text-teks">{t("add_family_member")}</p>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
@@ -174,14 +178,14 @@ export default function ConnectPage() {
               htmlFor="new-member-name"
               className="block text-sm font-semibold text-teks"
             >
-              Nama
+              {t("name")}
             </label>
             <input
               id="new-member-name"
               type="text"
               value={newName}
               onChange={(event) => setNewName(event.target.value)}
-              placeholder="cth: Mak, Abang Long, Kak Nah"
+              placeholder={t("member_placeholder")}
               className="h-12 w-full rounded-2xl border-2 border-biru/30 px-4 text-base focus:border-utama focus:outline-none"
               required
               maxLength={100}
@@ -193,7 +197,7 @@ export default function ConnectPage() {
               htmlFor="new-member-role"
               className="block text-sm font-semibold text-teks"
             >
-              Peran
+              {t("role")}
             </label>
             <select
               id="new-member-role"
@@ -203,8 +207,8 @@ export default function ConnectPage() {
               }
               className="h-12 w-full rounded-2xl border-2 border-biru/30 bg-white px-4 text-base focus:border-utama focus:outline-none"
             >
-              <option value="mum">Mak</option>
-              <option value="family">Ahli keluarga</option>
+              <option value="mum">{t("role_mak")}</option>
+              <option value="family">{t("role_family")}</option>
             </select>
           </div>
         </div>
@@ -225,19 +229,19 @@ export default function ConnectPage() {
           ) : (
             <UserPlus className="h-5 w-5" aria-hidden="true" />
           )}
-          Tambah ahli
+          {t("add_member")}
         </button>
       </form>
 
       {summary === null ? (
-        <p className="text-lg text-teks/70">{loadError ?? "Memuatkan..."}</p>
+        <p className="text-lg text-teks/70">{loadError ?? t("loading")}</p>
       ) : summary.members.length === 0 ? (
         <div className="rounded-3xl bg-white p-6 text-center ring-1 ring-biru/10">
           <p className="text-lg font-semibold text-teks">
-            Belum ada ahli keluarga didaftarkan.
+            {t("no_members")}
           </p>
           <p className="mt-1 text-sm text-teks/70">
-            Tambah Mak atau ahli keluarga menggunakan borang di atas.
+            {t("no_members_hint")}
           </p>
         </div>
       ) : (
@@ -259,17 +263,17 @@ export default function ConnectPage() {
                       {member.name}
                     </p>
                     <p className="text-sm text-teks/70">
-                      {isMum ? "Mak" : "Keluarga"}
+                      {isMum ? t("role_mak_label") : t("role_family_label")}
                     </p>
                   </div>
                   {isConnected ? (
                     <span className="flex items-center gap-1.5 rounded-full bg-hijau-lembut px-4 py-1.5 text-sm font-bold text-hijau">
                       <Check className="h-4 w-4" aria-hidden="true" />
-                      Disambung ✓
+                      {t("connected_badge")}
                     </span>
                   ) : (
                     <span className="rounded-full bg-amber-100 px-4 py-1.5 text-sm font-bold text-amber-800">
-                      Belum disambung
+                      {t("not_connected_badge")}
                     </span>
                   )}
                 </div>
@@ -281,7 +285,7 @@ export default function ConnectPage() {
                         <div className="flex flex-col items-center gap-3 rounded-2xl bg-krim p-4">
                           <img
                             src={qr}
-                            alt={`Kod QR untuk ${member.name}`}
+                            alt={`QR code: ${member.name}`}
                             width={220}
                             height={220}
                             className="rounded-xl bg-white p-2 ring-1 ring-biru/20"
@@ -298,38 +302,38 @@ export default function ConnectPage() {
                         >
                           <Send className="h-4 w-4" aria-hidden="true" />
                           {copiedId === member.id
-                            ? "Pautan sudah disalin!"
-                            : "Salin pautan"}
+                            ? t("link_copied")
+                            : t("copy_link")}
                         </button>
 
                         <div className="rounded-2xl bg-biru-lembut p-4 text-sm text-teks">
-                          <p className="font-bold">Arahan:</p>
+                          <p className="font-bold">{t("instructions_title")}</p>
                           <ol className="mt-1 list-decimal space-y-1 pl-5">
                             <li>
-                              Buka Telegram, cari{" "}
+                              {t("instructions_open_telegram", { bot: `@${botUsername ?? "bot"}` })}{" "}
                               <span className="font-bold">
                                 @{botUsername ?? "bot"}
                               </span>
                             </li>
-                            <li>Tekan Start</li>
+                            <li>{t("instructions_press_start")}</li>
                           </ol>
                         </div>
 
                         {isMum && (
                           <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-300">
                             <p className="font-bold">
-                              Untuk sambungkan Mak:
+                              {t("connect_mak_title")}
                             </p>
                             <ol className="mt-1 list-decimal space-y-1 pl-5">
                               <li>
-                                Ambil telefon Mak dan buka aplikasi Telegram
+                                {t("connect_mak_step1")}
                               </li>
                               <li>
                                 Imbas kod QR di atas menggunakan kamera telefon
                                 Mak
                               </li>
                               <li>
-                                Tekan Start di Telegram Mak
+                                {t("connect_mak_step3")}
                               </li>
                               <li>
                                 Selepas itu, Mak akan terima peringatan bil
@@ -344,7 +348,7 @@ export default function ConnectPage() {
                           onClick={() => getCode(member)}
                           className="h-12 w-full rounded-2xl bg-white text-sm font-bold text-utama ring-1 ring-utama/30"
                         >
-                          Dapatkan kod baru
+                          {t("get_new_code")}
                         </button>
                       </div>
                     ) : (
@@ -362,7 +366,7 @@ export default function ConnectPage() {
                         ) : (
                           <QrCode className="h-5 w-5" aria-hidden="true" />
                         )}
-                        Dapatkan Kod
+                        {t("get_code")}
                       </button>
                     )}
                   </div>

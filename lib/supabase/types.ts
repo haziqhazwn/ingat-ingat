@@ -18,6 +18,7 @@ export type Database = {
           link_code: string;
           password: string | null;
           phone: string | null;
+          language: string | null;
           created_at: string;
         };
         Insert: {
@@ -28,6 +29,7 @@ export type Database = {
           link_code: string;
           password?: string | null;
           phone?: string | null;
+          language?: string | null;
           created_at?: string;
         };
         Update: {
@@ -38,6 +40,7 @@ export type Database = {
           link_code?: string;
           password?: string | null;
           phone?: string | null;
+          language?: string | null;
           created_at?: string;
         };
         Relationships: [];

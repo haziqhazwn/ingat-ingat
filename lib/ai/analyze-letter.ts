@@ -18,7 +18,13 @@ const DEFAULT_ILMU_BASE_URL = "https://api.ilmu.ai/v1";
 const DEFAULT_VISION_MODEL = "ilmu-vision-v1.3";
 const CONFIDENCE_VALUES = ["tinggi", "sederhana", "rendah"];
 
-const SYSTEM_PROMPT = `You ialah pembantu yang membantu membaca dan menjelaskan surat dan bil rasmi dalam Bahasa Melayu yang mudah.
+const PROMPT_LANGUAGE_RULES = {
+  bm: "Gunakan bahasa Melayu yang mudah, bukan bahasa rasmi",
+  en: "Write all text values in simple, easy English (keep the JSON keys exactly as shown)",
+} as const;
+
+function buildSystemPrompt(language: "bm" | "en"): string {
+  return `You ialah pembantu yang membantu membaca dan menjelaskan surat dan bil rasmi.
 
 Anda akan menerima gambar surat atau bil. Sila analisis dan kembalikan JSON dengan format ini:
 
@@ -34,11 +40,12 @@ Anda akan menerima gambar surat atau bil. Sila analisis dan kembalikan JSON deng
 }
 
 Peraturan:
-- Gunakan bahasa Melayu yang mudah, bukan bahasa rasmi
+- ${PROMPT_LANGUAGE_RULES[language]}
 - Jika tidak boleh baca sesuatu, set null dan set keyakinan ke "rendah"
 - Jika tiada tarikh akhir, set null
 - Jika tiada jumlah, set null
 - Jangan reka maklumat yang tidak ada dalam gambar`;
+}
 
 type ChatCompletionResponse = {
   choices: { message: { content: string } }[];
@@ -51,7 +58,8 @@ export async function imageToBase64(file: File): Promise<string> {
 
 export async function analyzeLetter(
   imageBase64: string,
-  imageUrl?: string
+  imageUrl?: string,
+  language: "bm" | "en" = "bm"
 ): Promise<AnalyzedLetter> {
   const apiKey = process.env.ILMU_API_KEY;
   if (!apiKey) {
@@ -70,7 +78,7 @@ export async function analyzeLetter(
     body: JSON.stringify({
       model,
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
+        { role: "system", content: buildSystemPrompt(language) },
         {
           role: "user",
           content: [

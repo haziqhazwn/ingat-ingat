@@ -1,5 +1,6 @@
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
-import { ms } from "date-fns/locale";
+import { enGB, ms } from "date-fns/locale";
+import type { Language } from "@/lib/i18n";
 
 const DATE_ONLY_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -19,6 +20,8 @@ export function isOverdue(dueDate: string): boolean {
   return daysUntil(dueDate) < 0;
 }
 
-export function formatMalayDate(date: string): string {
-  return format(toDate(date), "d MMMM yyyy", { locale: ms });
+export function formatMalayDate(date: string, lang: Language = "bm"): string {
+  return format(toDate(date), "d MMMM yyyy", {
+    locale: lang === "en" ? enGB : ms,
+  });
 }

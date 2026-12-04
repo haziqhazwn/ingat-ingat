@@ -7,7 +7,8 @@ import BackHomeLink from "@/components/BackHomeLink";
 import SkeletonList from "@/components/SkeletonList";
 import { useToast } from "@/components/Toast";
 import { MEMBER_ID_STORAGE_KEY, type SessionMember } from "@/lib/member-session";
-import { CATEGORY_LABELS, isItemCategory } from "@/lib/items";
+import { categoryLabel, isItemCategory, ITEM_CATEGORIES } from "@/lib/items";
+import { useLanguage } from "@/lib/i18n";
 import { daysUntil, formatMalayDate, isOverdue } from "@/lib/utils/dates";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type { Item, ItemCategory, ItemStatus } from "@/lib/supabase/types";
@@ -28,6 +29,7 @@ type FamilySummary = {
 
 async function fetchFamilySummary(): Promise<{
   summary?: FamilySummary;
+  failed?: boolean;
   error?: string;
 }> {
   try {
@@ -35,12 +37,13 @@ async function fetchFamilySummary(): Promise<{
     const data = (await res.json()) as FamilySummary | { error: string };
     if (!res.ok || "error" in data) {
       return {
-        error: "error" in data ? data.error : "Tidak dapat membaca data.",
+        failed: true,
+        error: "error" in data ? data.error : undefined,
       };
     }
     return { summary: data };
   } catch {
-    return { error: "Tidak dapat membaca data." };
+    return { failed: true };
   }
 }
 
@@ -76,6 +79,7 @@ export default function FamilyDashboardPage() {
     item: Item;
     warning: string | null;
   } | null>(null);
+  const { t } = useLanguage();
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -105,12 +109,12 @@ export default function FamilyDashboardPage() {
           if (result.summary) {
             setSummary(result.summary);
           } else {
-            setLoadError(result.error ?? "Tidak dapat membaca data.");
+            setLoadError(result.error ?? t("load_error"));
           }
         });
       })
       .catch(() => {
-        if (!cancelled) setLoadError("Tidak dapat membaca data.");
+        if (!cancelled) setLoadError(t("load_error"));
       });
 
     return () => {
@@ -142,9 +146,9 @@ export default function FamilyDashboardPage() {
         if (member.telegram_chat_id !== null) {
           setShowTelegramLink(false);
           setShowReconnectLink(false);
-          showToast("Telegram sudah disambungkan ✓", "success");
+          showToast(t("telegram_connected_toast"), "success");
         } else {
-          showToast("Telegram belum disambungkan.", "error");
+          showToast(t("telegram_not_connected_toast"), "error");
         }
       }
     } finally {
@@ -174,7 +178,7 @@ export default function FamilyDashboardPage() {
     const sections: ItemSection[] = [
       {
         key: "lewat",
-        title: "Lewat",
+        title: t("overdue"),
         items: unpaid
           .filter(
             (item) => item.due_date !== null && isOverdue(item.due_date)
@@ -185,7 +189,7 @@ export default function FamilyDashboardPage() {
       },
       {
         key: "akan",
-        title: "Akan datang (7 hari)",
+        title: t("upcoming_7"),
         items: unpaid
           .filter((item) => {
             if (item.due_date === null) return false;
@@ -198,7 +202,7 @@ export default function FamilyDashboardPage() {
       },
       {
         key: "kemudian",
-        title: "Kemudian",
+        title: t("later"),
         items: unpaid
           .filter(
             (item) =>
@@ -210,7 +214,7 @@ export default function FamilyDashboardPage() {
       },
       {
         key: "sudah",
-        title: "Sudah bayar (bulan ini)",
+        title: t("paid_this_month"),
         items: items
           .filter(
             (item) =>
@@ -265,7 +269,7 @@ export default function FamilyDashboardPage() {
       const data = (await res.json()) as { item?: Item; error?: string };
 
       if (!res.ok || !data.item) {
-        showToast(data.error ?? "Tidak dapat mengemas kini item.", "error");
+        showToast(data.error ?? t("item_update_error"), "error");
         return;
       }
 
@@ -280,10 +284,10 @@ export default function FamilyDashboardPage() {
           : prev
       );
       cancelEditing();
-      showToast("Perubahan sudah disimpan.");
+      showToast(t("edit_saved"));
     } catch (error) {
       showToast(
-        getErrorMessage(error, "Tidak dapat mengemas kini item. Sila cuba lagi."),
+        getErrorMessage(error, t("item_update_error")),
         "error"
       );
     } finally {
@@ -292,13 +296,13 @@ export default function FamilyDashboardPage() {
   }
 
   async function deleteItem(item: Item) {
-    if (!window.confirm(`Padam "${item.title}"?`)) return;
+    if (!window.confirm(t("confirm_delete", { title: item.title }))) return;
     setBusyItemId(item.id);
 
     try {
       const res = await fetch(`/api/items/${item.id}`, { method: "DELETE" });
       if (!res.ok) {
-        showToast("Tidak dapat memadam item. Sila cuba lagi.", "error");
+        showToast(t("item_delete_error"), "error");
         return;
       }
       setSummary((prev) =>
@@ -306,10 +310,10 @@ export default function FamilyDashboardPage() {
           ? { ...prev, items: prev.items.filter((entry) => entry.id !== item.id) }
           : prev
       );
-      showToast("Item sudah dipadam.");
+      showToast(t("item_deleted"));
     } catch (error) {
       showToast(
-        getErrorMessage(error, "Tidak dapat memadam item. Sila cuba lagi."),
+        getErrorMessage(error, t("item_delete_error")),
         "error"
       );
     } finally {
@@ -318,7 +322,7 @@ export default function FamilyDashboardPage() {
   }
 
   async function deletePhoto(item: Item) {
-    if (!window.confirm(`Padam gambar untuk "${item.title}"?`)) return;
+    if (!window.confirm(t("confirm_delete_photo", { title: item.title }))) return;
     setBusyItemId(item.id);
 
     try {
@@ -326,7 +330,7 @@ export default function FamilyDashboardPage() {
         method: "DELETE",
       });
       if (!res.ok) {
-        showToast("Tidak dapat memadam gambar. Sila cuba lagi.", "error");
+        showToast(t("photo_delete_error"), "error");
         return;
       }
       setSummary((prev) =>
@@ -341,10 +345,10 @@ export default function FamilyDashboardPage() {
             }
           : prev
       );
-      showToast("Gambar sudah dipadam.");
+      showToast(t("photo_deleted"));
     } catch (error) {
       showToast(
-        getErrorMessage(error, "Tidak dapat memadam gambar. Sila cuba lagi."),
+        getErrorMessage(error, t("photo_delete_error")),
         "error"
       );
     } finally {
@@ -373,7 +377,7 @@ export default function FamilyDashboardPage() {
       if (!res.ok || !data.ok || !data.item) {
         setPaidConfirmItem(null);
         showToast(
-          data.error ?? "Tidak dapat menanda item sebagai sudah bayar.",
+          data.error ?? t("mark_paid_error_item"),
           "error"
         );
         return;
@@ -396,10 +400,7 @@ export default function FamilyDashboardPage() {
     } catch (error) {
       setPaidConfirmItem(null);
       showToast(
-        getErrorMessage(
-          error,
-          "Tidak dapat menanda item sebagai sudah bayar. Sila cuba lagi."
-        ),
+        getErrorMessage(error, t("mark_paid_error_item_retry")),
         "error"
       );
     } finally {
@@ -420,16 +421,13 @@ export default function FamilyDashboardPage() {
       const data = (await res.json()) as { ok?: boolean; error?: string };
 
       if (!res.ok || !data.ok) {
-        showToast(data.error ?? "Tidak dapat hantar peringatan.", "error");
+        showToast(data.error ?? t("remind_error"), "error");
         return;
       }
-      showToast(
-        `Peringatan dihantar ke Telegram anda dan ${mumName}.`,
-        "success"
-      );
+      showToast(t("remind_sent_toast", { name: mumName }), "success");
     } catch (error) {
       showToast(
-        getErrorMessage(error, "Tidak dapat hantar peringatan. Sila cuba lagi."),
+        getErrorMessage(error, t("remind_error_retry")),
         "error"
       );
     } finally {
@@ -454,31 +452,29 @@ export default function FamilyDashboardPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-teks">
-            Papan Pemantau Ingat-Ingat
+            {t("family_title")}
           </h1>
           {me && (
             <p className="text-sm font-semibold text-teks/70">
-              Salam, {me.name}
+              {t("greeting", { name: me.name })}
             </p>
           )}
         </div>
         <nav className="flex flex-wrap items-center gap-3 text-sm font-semibold">
           <Link href="/add" className="text-utama underline-offset-4 hover:underline">
-            + Tambah bil
+            {t("add_bill")}
           </Link>
           <Link
             href="/connect"
             className="text-utama underline-offset-4 hover:underline"
           >
-            Sambung Telegram
+            {t("connect_telegram")}
           </Link>
           <button
             type="button"
             onClick={logout}
             className="text-teks/70 underline-offset-4 hover:underline"
-          >
-            Log keluar
-          </button>
+          >{t("logout")}</button>
         </nav>
       </div>
 
@@ -488,7 +484,7 @@ export default function FamilyDashboardPage() {
             <div className="space-y-2">
               <p className="flex items-center gap-2 text-base font-semibold text-hijau">
                 <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                Telegram disambungkan ✓
+                {t("telegram_connected")}
               </p>
               {showReconnectLink ? (
                 <div className="space-y-3 pt-1">
@@ -499,10 +495,10 @@ export default function FamilyDashboardPage() {
                     className="flex h-11 items-center justify-center gap-2 rounded-xl bg-biru-lembut px-4 text-sm font-bold text-utama transition-colors hover:bg-biru/20"
                   >
                     <Link2 className="h-4 w-4" aria-hidden="true" />
-                    Buka Telegram
+                    {t("open_telegram")}
                   </a>
                   <p className="text-sm text-teks/70">
-                    Tekan link ini untuk buka Telegram dan sambung semula.
+                    {t("reconnect_instruction")}
                   </p>
                   <button
                     type="button"
@@ -515,7 +511,7 @@ export default function FamilyDashboardPage() {
                     ) : (
                       <RefreshCw className="h-4 w-4" aria-hidden="true" />
                     )}
-                    Semak sambungan
+                    {t("check_connection")}
                   </button>
                 </div>
               ) : (
@@ -524,7 +520,7 @@ export default function FamilyDashboardPage() {
                   onClick={() => setShowReconnectLink(true)}
                   className="text-sm font-semibold text-teks/60 underline-offset-4 hover:text-utama hover:underline"
                 >
-                  Sambung semula
+                  {t("reconnect")}
                 </button>
               )}
             </div>
@@ -537,10 +533,10 @@ export default function FamilyDashboardPage() {
                 className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-utama text-base font-bold text-white shadow-md transition-colors hover:bg-biru"
               >
                 <Link2 className="h-5 w-5" aria-hidden="true" />
-                Buka Telegram
+                Buka_TELEGRAM_PLACEHOLDER
               </a>
               <p className="text-base text-teks/70">
-                Tekan link ini untuk buka Telegram, kemudian tekan Start.
+                {t("open_telegram_instruction")}
               </p>
               <button
                 type="button"
@@ -553,21 +549,20 @@ export default function FamilyDashboardPage() {
                 ) : (
                   <RefreshCw className="h-4 w-4" aria-hidden="true" />
                 )}
-                Semak sambungan
+                {t("check_connection")}
               </button>
             </div>
           ) : (
             <div className="flex flex-wrap items-center justify-between gap-3">
               <p className="text-base font-semibold text-teks">
-                Telegram anda belum disambungkan.
+                {t("telegram_not_connected")}
               </p>
               <button
                 type="button"
                 onClick={() => setShowTelegramLink(true)}
                 className="flex h-11 items-center gap-2 rounded-xl bg-utama px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-biru"
               >
-                <Link2 className="h-4 w-4" aria-hidden="true" />
-                Sambung Telegram
+                <Link2 className="h-4 w-4" aria-hidden="true" />{t("connect_telegram")}
               </button>
             </div>
           )}
@@ -583,13 +578,13 @@ export default function FamilyDashboardPage() {
       ) : sections.length === 0 ? (
         <div className="rounded-3xl bg-white p-6 text-center ring-1 ring-biru/10">
           <p className="text-lg font-semibold text-teks">
-            Tiada bil untuk dipaparkan.
+            {t("no_bills_to_display")}
           </p>
           <Link
             href="/add"
             className="mt-2 inline-block text-utama underline-offset-4 hover:underline"
           >
-            Tambah bil pertama
+            {t("add_bill_first")}
           </Link>
         </div>
       ) : (
@@ -662,6 +657,7 @@ function PaidConfirmDialog({
   onConfirm: () => void;
   onCancel: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
@@ -675,12 +671,10 @@ function PaidConfirmDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <h2 id="paid-confirm-title" className="text-xl font-bold text-teks">
-          Sahkan Pembayaran
+          {t("confirm_payment_title")}
         </h2>
         <p className="text-lg leading-relaxed text-teks/80">
-          Adakah anda sudah bayar{" "}
-          <span className="font-bold text-teks">{item.title}</span> untuk{" "}
-          {mumName}?
+          {t("confirm_payment_text", { title: item.title, mum: mumName })}
         </p>
         <div className="flex flex-col gap-2">
           <button
@@ -690,7 +684,7 @@ function PaidConfirmDialog({
             className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-hijau text-lg font-bold text-white shadow-md transition-colors hover:bg-hijau/90 disabled:opacity-60"
           >
             {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
-            Ya, sudah bayar
+            {t("confirm_payment_yes")}
           </button>
           <button
             type="button"
@@ -698,7 +692,7 @@ function PaidConfirmDialog({
             disabled={busy}
             className="h-12 rounded-2xl bg-hijau-lembut text-base font-bold text-teks transition-colors hover:bg-hijau/80 disabled:opacity-60"
           >
-            Belum lagi
+            {t("confirm_payment_no")}
           </button>
         </div>
       </div>
@@ -715,6 +709,7 @@ function PaidSuccessDialog({
   warning: string | null;
   onClose: () => void;
 }) {
+  const { t } = useLanguage();
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
@@ -731,11 +726,10 @@ function PaidSuccessDialog({
           <CheckCircle2 className="h-10 w-10 text-hijau" aria-hidden="true" />
         </span>
         <h2 id="paid-success-title" className="text-xl font-bold text-teks">
-          Alhamdulillah, sudah bayar! ❤️
+          {t("paid_dialog_title")}
         </h2>
         <p className="text-lg leading-relaxed text-teks/80">
-          Anda sudah bayar{" "}
-          <span className="font-bold text-teks">{item.title}</span> untuk Mak.
+          {t("paid_dialog_text", { title: item.title })}
         </p>
         {warning ? (
           <p className="rounded-2xl bg-amber-50 px-4 py-3 text-left text-base text-amber-900 ring-1 ring-amber-300">
@@ -743,15 +737,14 @@ function PaidSuccessDialog({
           </p>
         ) : (
           <p className="text-base text-teks/60">
-            Mak dan adik-beradik telah dimaklumkan melalui Telegram.
+            {t("paid_dialog_note")}
           </p>
         )}
         <button
           type="button"
           onClick={onClose}
           className="h-12 w-full rounded-2xl bg-utama text-lg font-bold text-white shadow-md transition-colors hover:bg-biru"
-        >
-          Tutup
+        >{t("close")}
         </button>
       </div>
     </div>
@@ -787,6 +780,7 @@ function ItemCard({
   onDeletePhoto: () => void;
   onRemind: () => void;
 }) {
+  const { lang, t } = useLanguage();
   const isPaid = item.status === "sudah_bayar";
 
   return (
@@ -795,15 +789,15 @@ function ItemCard({
         <div className="min-w-0 space-y-1">
           <p className="truncate text-lg font-bold text-teks">{item.title}</p>
           <p className="text-sm text-teks/70">
-            {CATEGORY_LABELS[item.category as ItemCategory] ?? item.category} •
-            Milik: {ownerName}
+            {categoryLabel(item.category as ItemCategory, lang)} •
+            {t("owner_label", { name: ownerName })}
           </p>
           <p className="text-base font-semibold text-teks">
-            {item.amount !== null ? `RM${item.amount.toFixed(2)}` : "Tiada jumlah"}
+            {item.amount !== null ? `RM${item.amount.toFixed(2)}` : t("no_amount")}
             {item.due_date !== null && (
               <span className="font-normal text-teks/70">
                 {" "}
-                • {formatMalayDate(item.due_date)}
+                • {formatMalayDate(item.due_date, lang)}
                 {!isPaid && item.due_date !== null && (
                   <DueNote dueDate={item.due_date} />
                 )}
@@ -811,10 +805,10 @@ function ItemCard({
             )}
           </p>
           {isPaid && item.recurrence !== null && (
-            <p className="text-sm text-teks/60">Kitaran: {item.recurrence}</p>
+            <p className="text-sm text-teks/60">{t("recurrence_label", { value: item.recurrence })}</p>
           )}
           {isPaid && item.paid_by !== null && (
-            <p className="text-sm text-teks/60">Dibayar oleh: {item.paid_by}</p>
+            <p className="text-sm text-teks/60">{t("paid_by", { name: item.paid_by })}</p>
           )}
         </div>
         <StatusBadge status={item.status} />
@@ -823,30 +817,25 @@ function ItemCard({
       <div className="mt-3 flex flex-wrap gap-2">
         {!isPaid && (
           <ActionButton onClick={onMarkPaid} tone="hijau">
-            <Check className="h-4 w-4" aria-hidden="true" />
-            Sudah Bayar
+            <Check className="h-4 w-4" aria-hidden="true" />{t("paid")}
           </ActionButton>
         )}
         <ActionButton onClick={onStartEdit} tone="biru">
-          <Pencil className="h-4 w-4" aria-hidden="true" />
-          Edit
-        </ActionButton>
+          <Pencil className="h-4 w-4" aria-hidden="true" />{t("edit")}
+          </ActionButton>
         {!isPaid && (
           <ActionButton onClick={onRemind} tone="utama">
-            <Bell className="h-4 w-4" aria-hidden="true" />
-            Ingatkan
+            <Bell className="h-4 w-4" aria-hidden="true" />{t("remind")}
           </ActionButton>
         )}
         {item.source_image_url !== null && (
           <ActionButton onClick={onDeletePhoto} tone="merah">
-            <ImageOff className="h-4 w-4" aria-hidden="true" />
-            Padam gambar
+            <ImageOff className="h-4 w-4" aria-hidden="true" />{t("delete_photo")}
           </ActionButton>
         )}
         <ActionButton onClick={onDelete} tone="merah">
-          <Trash2 className="h-4 w-4" aria-hidden="true" />
-          Padam
-        </ActionButton>
+          <Trash2 className="h-4 w-4" aria-hidden="true" />{t("delete")}
+          </ActionButton>
       </div>
 
       {editing && editDraft && (
@@ -862,7 +851,7 @@ function ItemCard({
               htmlFor={`edit-${item.id}-title`}
               className="block text-sm font-semibold text-teks"
             >
-              Tajuk
+              {t("title")}
             </label>
             <input
               id={`edit-${item.id}-title`}
@@ -882,7 +871,7 @@ function ItemCard({
                 htmlFor={`edit-${item.id}-category`}
                 className="block text-sm font-semibold text-teks"
               >
-                Kategori
+                {t("category")}
               </label>
               <select
                 id={`edit-${item.id}-category`}
@@ -895,9 +884,9 @@ function ItemCard({
                 }
                 className="h-11 w-full rounded-xl border-2 border-biru/30 bg-white px-3 text-base focus:border-utama focus:outline-none"
               >
-                {Object.entries(CATEGORY_LABELS).map(([value, label]) => (
+                {ITEM_CATEGORIES.map((value) => (
                   <option key={value} value={value}>
-                    {label}
+                    {categoryLabel(value, lang)}
                   </option>
                 ))}
               </select>
@@ -908,7 +897,7 @@ function ItemCard({
                 htmlFor={`edit-${item.id}-status`}
                 className="block text-sm font-semibold text-teks"
               >
-                Status
+                {t("status")}
               </label>
               <select
                 id={`edit-${item.id}-status`}
@@ -921,9 +910,9 @@ function ItemCard({
                 }
                 className="h-11 w-full rounded-xl border-2 border-biru/30 bg-white px-3 text-base focus:border-utama focus:outline-none"
               >
-                <option value="belum_bayar">Belum bayar</option>
-                <option value="lewat">Lewat</option>
-                <option value="sudah_bayar">Sudah bayar</option>
+                <option value="belum_bayar">{t("unpaid")}</option>
+                <option value="lewat">{t("overdue")}</option>
+                <option value="sudah_bayar">{t("paid_section")}</option>
               </select>
             </div>
 
@@ -932,7 +921,7 @@ function ItemCard({
                 htmlFor={`edit-${item.id}-jumlah`}
                 className="block text-sm font-semibold text-teks"
               >
-                Jumlah (RM)
+                {t("amount_rm")}
               </label>
               <input
                 id={`edit-${item.id}-jumlah`}
@@ -954,7 +943,7 @@ function ItemCard({
                 htmlFor={`edit-${item.id}-tarikh`}
                 className="block text-sm font-semibold text-teks"
               >
-                Tarikh akhir
+                {t("due_date")}
               </label>
               <input
                 id={`edit-${item.id}-tarikh`}
@@ -978,15 +967,14 @@ function ItemCard({
               className="flex h-11 items-center gap-2 rounded-xl bg-hijau px-4 text-sm font-bold text-white shadow-sm disabled:opacity-60"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
-              Simpan
+              {t("save")}
             </button>
             <button
               type="button"
               onClick={onCancelEdit}
               disabled={busy}
               className="h-11 rounded-xl bg-hijau-lembut px-4 text-sm font-bold text-teks"
-            >
-              Batal
+            >{t("cancel")}
             </button>
           </div>
         </form>
@@ -996,29 +984,31 @@ function ItemCard({
 }
 
 function DueNote({ dueDate }: { dueDate: string }) {
+  const { t } = useLanguage();
   const days = daysUntil(dueDate);
   if (days < 0) {
     return (
       <span className="ml-1 font-bold text-red-700">
-        (lewat {-days} hari)
+        {t("days_overdue_short", { days: -days })}
       </span>
     );
   }
   if (days === 0) {
     return (
-      <span className="ml-1 font-bold text-amber-700">(hari ini)</span>
+      <span className="ml-1 font-bold text-amber-700">{t("today")}</span>
     );
   }
   return (
-    <span className="ml-1 text-teks/60">({days} hari lagi)</span>
+    <span className="ml-1 text-teks/60">{t("days_left", { days })}</span>
   );
 }
 
 function StatusBadge({ status }: { status: string }) {
+  const { t } = useLanguage();
   const config = {
-    belum_bayar: { label: "Belum bayar", class: "bg-amber-100 text-amber-800" },
-    lewat: { label: "Lewat", class: "bg-red-100 text-red-800" },
-    sudah_bayar: { label: "Sudah bayar", class: "bg-hijau-lembut text-hijau" },
+    belum_bayar: { label: t("unpaid"), class: "bg-amber-100 text-amber-800" },
+    lewat: { label: t("overdue"), class: "bg-red-100 text-red-800" },
+    sudah_bayar: { label: t("paid_section"), class: "bg-hijau-lembut text-hijau" },
   } as const;
   const entry = config[status as keyof typeof config] ?? {
     label: status,

@@ -10,7 +10,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, TriangleAlert } from "lucide-react";
 import { format, parseISO } from "date-fns";
-import { ms } from "date-fns/locale";
+import { enGB, ms } from "date-fns/locale";
 import Button from "@/components/Button";
 import InfoCard from "@/components/mum/InfoCard";
 import { useToast } from "@/components/Toast";
@@ -21,7 +21,8 @@ import {
   subscribeTempResults,
   updateTempResult,
 } from "@/lib/temp-results";
-import { CATEGORY_LABELS, ITEM_CATEGORIES, guessCategory } from "@/lib/items";
+import { categoryLabel, ITEM_CATEGORIES, guessCategory } from "@/lib/items";
+import { useLanguage } from "@/lib/i18n";
 import { buildLetterSpeechText } from "@/lib/speech";
 import { useSpeech } from "@/lib/use-speech";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -41,10 +42,9 @@ type SaveDraft = {
   tarikh_akhir: string;
 };
 
-const SAVE_ERROR_MESSAGE = "Tidak dapat menyimpan. Sila cuba lagi.";
-
 export default function ResultView({ tempId }: { tempId: string | null }) {
   const router = useRouter();
+  const { lang, t } = useLanguage();
   const getSnapshot = useCallback(() => getTempResultSnapshot(tempId), [tempId]);
   const raw = useSyncExternalStore(
     subscribeTempResults,
@@ -70,8 +70,8 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
         <div className="flex h-24 w-24 items-center justify-center rounded-full bg-hijau text-white shadow-lg">
           <Check className="h-12 w-12" aria-hidden="true" />
         </div>
-        <p className="text-3xl font-bold text-teks">Berjaya disimpan!</p>
-        <p className="text-xl text-teks/70">Menuju ke senarai bil...</p>
+        <p className="text-3xl font-bold text-teks">{t("saved_success")}</p>
+        <p className="text-xl text-teks/70">{t("going_to_list")}</p>
       </div>
     );
   }
@@ -79,7 +79,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   if (raw === undefined) {
     return (
       <div className="flex flex-1 items-center justify-center py-16">
-        <p className="text-2xl text-teks/70">Memuatkan...</p>
+        <p className="text-2xl text-teks/70">{t("loading")}</p>
       </div>
     );
   }
@@ -87,12 +87,12 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   if (!letter) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-8 py-16 text-center">
-        <p className="text-2xl font-bold text-teks">Surat tidak dijumpai.</p>
+        <p className="text-2xl font-bold text-teks">{t("letter_not_found")}</p>
         <Link
           href="/"
           className="inline-flex min-h-16 w-full max-w-xs items-center justify-center rounded-2xl bg-hijau px-6 text-2xl font-bold text-white shadow-md"
         >
-          Ambil gambar semula
+          {t("retake_photo")}
         </Link>
       </div>
     );
@@ -155,7 +155,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
     updateTempResult(tempId, corrected);
     setEditing(false);
     setDraft(null);
-    showToast("Pembetulan sudah disimpan.");
+    showToast(t("correction_saved"));
   }
 
   async function handleSaveSubmit(event: React.FormEvent<HTMLFormElement>) {
@@ -185,14 +185,14 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
       const data = (await res.json()) as { item?: unknown; error?: string };
 
       if (!res.ok || !data.item) {
-        setSaveError(data.error ?? SAVE_ERROR_MESSAGE);
+        setSaveError(data.error ?? t("save_error"));
         return;
       }
 
       setSaved(true);
       setTimeout(() => router.push("/list"), 1500);
     } catch (error) {
-      setSaveError(getErrorMessage(error, SAVE_ERROR_MESSAGE));
+      setSaveError(getErrorMessage(error, t("save_error")));
     } finally {
       setSaving(false);
     }
@@ -200,12 +200,12 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
   return (
     <div className="flex flex-col gap-8 py-2 pb-8">
-      <h1 className="text-3xl font-bold text-teks">Ringkasan Surat</h1>
+      <h1 className="text-3xl font-bold text-teks">{t("letter_summary")}</h1>
 
       {stored?.photo && (
         <img
           src={stored.photo}
-          alt="Gambar surat asal"
+          alt={t("letter_summary")}
           className="max-h-72 w-full rounded-3xl bg-white object-contain ring-1 ring-biru/20"
         />
       )}
@@ -213,25 +213,29 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
       {letter.keyakinan === "rendah" && (
         <div className="flex items-center gap-3 rounded-2xl bg-amber-50 px-5 py-4 text-xl font-medium text-amber-900 ring-1 ring-amber-300">
           <TriangleAlert className="h-7 w-7 shrink-0" aria-hidden="true" />
-          Sila semak dengan surat asal
+          {t("check_original")}
         </div>
       )}
 
       <div className="space-y-4">
-        <InfoCard label="Jenis" value={letter.jenis} />
-        <InfoCard label="Daripada" value={letter.daripada} />
+        <InfoCard label={t("bill_type")} value={letter.jenis} />
+        <InfoCard label={t("from")} value={letter.daripada} />
         <InfoCard
-          label="Jumlah"
+          label={t("amount")}
           value={letter.jumlah !== null ? `RM${letter.jumlah.toFixed(2)}` : null}
         />
         <InfoCard
-          label="Tarikh akhir"
-          value={letter.tarikh_akhir ? formatTarikh(letter.tarikh_akhir) : null}
+          label={t("due_date")}
+          value={
+            letter.tarikh_akhir
+              ? formatTarikh(letter.tarikh_akhir, lang)
+              : null
+          }
         />
 
         {letter.apa_perlu_buat.length > 0 && (
           <div className="rounded-3xl bg-white p-6 ring-1 ring-biru/10">
-            <p className="text-lg font-semibold text-biru">Apa perlu buat</p>
+            <p className="text-lg font-semibold text-biru">{t("what_to_do")}</p>
             <ol className="mt-3 list-decimal space-y-2 pl-6 text-2xl font-medium text-teks">
               {letter.apa_perlu_buat.map((step) => (
                 <li key={step}>{step}</li>
@@ -242,7 +246,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
         {letter.penjelasan_ringkas && (
           <div className="rounded-3xl bg-biru-lembut p-6">
-            <p className="text-lg font-semibold text-biru">Penjelasan</p>
+            <p className="text-lg font-semibold text-biru">{t("explanation")}</p>
             <p className="mt-2 text-2xl font-medium text-teks">
               {letter.penjelasan_ringkas}
             </p>
@@ -251,7 +255,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
         {letter.tidak_pasti && (
           <div className="rounded-3xl bg-white p-6 ring-1 ring-amber-200">
-            <p className="text-lg font-semibold text-amber-700">Tidak pasti</p>
+            <p className="text-lg font-semibold text-amber-700">{t("unsure")}</p>
             <p className="mt-2 text-xl text-teks">{letter.tidak_pasti}</p>
           </div>
         )}
@@ -267,7 +271,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               htmlFor="jenis"
               className="block text-lg font-semibold text-teks"
             >
-              Jenis
+              {t("bill_type")}
             </label>
             <input
               id="jenis"
@@ -285,7 +289,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               htmlFor="jumlah"
               className="block text-lg font-semibold text-teks"
             >
-              Jumlah (RM)
+              {t("amount_rm")}
             </label>
             <input
               id="jumlah"
@@ -305,7 +309,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               htmlFor="tarikh_akhir"
               className="block text-lg font-semibold text-teks"
             >
-              Tarikh akhir
+              {t("due_date")}
             </label>
             <input
               id="tarikh_akhir"
@@ -320,7 +324,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
           <div className="space-y-4">
             <Button type="submit" variant="success" size="lg">
-              💾 Simpan Pembetulan
+              💾 {t("save_correction")}
             </Button>
             <Button
               type="button"
@@ -328,7 +332,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               size="lg"
               onClick={cancelEditing}
             >
-              Batal
+              {t("cancel")}
             </Button>
           </div>
         </form>
@@ -338,7 +342,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
           className="space-y-6 rounded-3xl bg-white p-6 ring-1 ring-biru/10"
         >
           <p className="text-2xl font-bold text-teks">
-            Semak dahulu sebelum simpan
+            {t("check_before_save")}
           </p>
 
           <div className="space-y-2">
@@ -346,7 +350,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               htmlFor="save-title"
               className="block text-lg font-semibold text-teks"
             >
-              Tajuk
+              {t("title")}
             </label>
             <input
               id="save-title"
@@ -364,7 +368,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               htmlFor="save-category"
               className="block text-lg font-semibold text-teks"
             >
-              Kategori
+              {t("category")}
             </label>
             <select
               id="save-category"
@@ -379,7 +383,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
             >
               {ITEM_CATEGORIES.map((category) => (
                 <option key={category} value={category}>
-                  {CATEGORY_LABELS[category]}
+                  {categoryLabel(category, lang)}
                 </option>
               ))}
             </select>
@@ -390,7 +394,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               htmlFor="save-jumlah"
               className="block text-lg font-semibold text-teks"
             >
-              Jumlah (RM)
+              {t("amount_rm")}
             </label>
             <input
               id="save-jumlah"
@@ -410,7 +414,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               htmlFor="save-tarikh"
               className="block text-lg font-semibold text-teks"
             >
-              Tarikh akhir
+              {t("due_date")}
             </label>
             <input
               id="save-tarikh"
@@ -434,10 +438,10 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               {saving ? (
                 <>
                   <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
-                  Menyimpan...
+                  {t("saving")}
                 </>
               ) : (
-                "💾 Simpan"
+                `💾 ${t("save")}`
               )}
             </Button>
             <Button
@@ -447,7 +451,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               onClick={cancelSaving}
               disabled={saving}
             >
-              Batal
+              {t("cancel")}
             </Button>
           </div>
         </form>
@@ -467,19 +471,19 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
             {speech.state === "loading" ? (
               <>
                 <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
-                Sedang membaca...
+                {t("reading")}
               </>
             ) : speech.state === "speaking" ? (
-              "⏹️ Berhenti"
+              t("stop")
             ) : (
-              "🔊 Dengar"
+              `🔊 ${t("listen")}`
             )}
           </Button>
           <Button variant="success" size="lg" onClick={startSaving}>
-            💾 Simpan
+            💾 {t("save")}
           </Button>
           <Button variant="soft" size="lg" onClick={startEditing}>
-            ✏️ Salah? Betulkan
+            {t("wrong_fix")}
           </Button>
         </div>
       )}
@@ -491,7 +495,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
       )}
 
       <p className="px-4 pb-2 text-center text-base text-teks/60">
-        Sila semak dengan surat asal. Ingat-Ingat boleh tersilap baca.
+        {t("verify_note")}
       </p>
 
       <div className="pb-4 text-center">
@@ -499,16 +503,18 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
           href="/"
           className="inline-block rounded-2xl px-6 py-3 text-xl font-semibold text-utama underline-offset-4 hover:underline"
         >
-          Kembali ke skrin utama
+          {t("back_home")}
         </Link>
       </div>
     </div>
   );
 }
 
-function formatTarikh(tarikh: string): string {
+function formatTarikh(tarikh: string, lang: "bm" | "en"): string {
   try {
-    return format(parseISO(tarikh), "EEEE, d MMMM yyyy", { locale: ms });
+    return format(parseISO(tarikh), "EEEE, d MMMM yyyy", {
+      locale: lang === "en" ? enGB : ms,
+    });
   } catch {
     return tarikh;
   }

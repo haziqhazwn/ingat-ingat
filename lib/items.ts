@@ -1,3 +1,4 @@
+import type { Language } from "@/lib/i18n";
 import type { ItemCategory } from "@/lib/supabase/types";
 
 export const ITEM_CATEGORIES = [
@@ -9,14 +10,21 @@ export const ITEM_CATEGORIES = [
   "lain-lain",
 ] as const satisfies readonly ItemCategory[];
 
-export const CATEGORY_LABELS: Record<ItemCategory, string> = {
-  bil_utiliti: "Bil Utiliti",
-  rumah: "Rumah",
-  kereta: "Kereta",
-  duit_kutu: "Duit Kutu",
-  derma: "Derma",
-  "lain-lain": "Lain-lain",
+export const CATEGORY_LABELS: Record<ItemCategory, Record<Language, string>> = {
+  bil_utiliti: { bm: "Bil Utiliti", en: "Utilities" },
+  rumah: { bm: "Rumah", en: "House" },
+  kereta: { bm: "Kereta", en: "Car" },
+  duit_kutu: { bm: "Duit Kutu", en: "Money Pool" },
+  derma: { bm: "Derma", en: "Donation" },
+  "lain-lain": { bm: "Lain-lain", en: "Others" },
 };
+
+export function categoryLabel(
+  category: ItemCategory,
+  lang: Language
+): string {
+  return CATEGORY_LABELS[category][lang];
+}
 
 export function isItemCategory(value: string): value is ItemCategory {
   return (ITEM_CATEGORIES as readonly string[]).includes(value);

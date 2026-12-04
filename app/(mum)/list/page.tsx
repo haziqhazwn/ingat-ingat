@@ -15,7 +15,8 @@ import {
 import type { LucideIcon } from "lucide-react";
 import SkeletonList from "@/components/SkeletonList";
 import { useToast } from "@/components/Toast";
-import { CATEGORY_LABELS } from "@/lib/items";
+import { categoryLabel } from "@/lib/items";
+import { useLanguage } from "@/lib/i18n";
 import { buildItemSpeechText } from "@/lib/speech";
 import { useSpeech } from "@/lib/use-speech";
 import { daysUntil, formatMalayDate, isOverdue } from "@/lib/utils/dates";
@@ -38,6 +39,7 @@ type ItemGroup = {
 };
 
 export default function ListPage() {
+  const { lang, t } = useLanguage();
   const [items, setItems] = useState<Item[] | null>(null);
   const [markingId, setMarkingId] = useState<string | null>(null);
   const speech = useSpeech();
@@ -80,12 +82,12 @@ export default function ListPage() {
       (a.due_date ?? "9999-12-31").localeCompare(b.due_date ?? "9999-12-31");
 
     const allGroups: ItemGroup[] = [
-      { key: "lewat", title: "Lewat!", items: overdue.sort(byDueDate) },
-      { key: "belum", title: "Belum bayar", items: unpaid.sort(byDueDate) },
-      { key: "sudah", title: "Sudah bayar", items: paid.sort(byDueDate) },
+      { key: "lewat", title: t("overdue_exclaim"), items: overdue.sort(byDueDate) },
+      { key: "belum", title: t("unpaid"), items: unpaid.sort(byDueDate) },
+      { key: "sudah", title: t("paid_section"), items: paid.sort(byDueDate) },
     ];
     return allGroups.filter((group) => group.items.length > 0);
-  }, [items]);
+  }, [items, t]);
 
   async function markAsPaid(item: Item) {
     setMarkingId(item.id);
@@ -96,7 +98,7 @@ export default function ListPage() {
         body: JSON.stringify({ status: "sudah_bayar" }),
       });
       if (!res.ok) {
-        showToast("Tidak dapat menanda bil ini. Sila cuba lagi.", "error");
+        showToast(t("mark_paid_error"), "error");
         return;
       }
       setItems((prev) =>
@@ -112,12 +114,9 @@ export default function ListPage() {
             )
           : prev
       );
-      showToast("Sudah ditanda sebagai dibayar. Terima kasih!");
+      showToast(t("marked_paid_toast"));
     } catch (error) {
-      showToast(
-        getErrorMessage(error, "Tidak dapat menanda bil ini. Sila cuba lagi."),
-        "error"
-      );
+      showToast(getErrorMessage(error, t("mark_paid_error")), "error");
     } finally {
       setMarkingId(null);
     }
@@ -125,7 +124,7 @@ export default function ListPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-8 py-2 pb-8">
-      <h1 className="text-3xl font-bold text-teks">Senarai Bil</h1>
+      <h1 className="text-3xl font-bold text-teks">{t("list_title")}</h1>
 
       {speech.error && (
         <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
@@ -137,9 +136,7 @@ export default function ListPage() {
         <SkeletonList rows={3} buttonPlaceholder />
       ) : groups.length === 0 ? (
         <div className="rounded-3xl bg-hijau-lembut p-6 text-center">
-          <p className="text-2xl font-bold text-teks">
-            Alhamdulillah, tiada bil.
-          </p>
+          <p className="text-2xl font-bold text-teks">{t("no_bills_at_all")}</p>
         </div>
       ) : (
         <div className="space-y-10">
@@ -201,23 +198,27 @@ export default function ListPage() {
                             )}
                             {item.due_date !== null && (
                               <span>
-                                {formatMalayDate(item.due_date)}
+                                {formatMalayDate(item.due_date, lang)}
                                 {isLewat && (
                                   <span className="ml-2 font-bold text-red-700">
-                                    (lewat {-daysUntil(item.due_date)} hari)
+                                    ({t("days_overdue_short", {
+                                      days: -daysUntil(item.due_date),
+                                    })})
                                   </span>
                                 )}
                               </span>
                             )}
                             <span className="text-base text-teks/60">
-                              {CATEGORY_LABELS[
-                                item.category as ItemCategory
-                              ] ?? item.category}
+                              {categoryLabel(
+                                item.category as ItemCategory,
+                                lang
+                              )}
                             </span>
                           </div>
                           {isPaid && (
                             <p className="text-lg text-hijau">
-                              Dibayar pada {formatMalayDate(item.updated_at)}
+                              {t("paid_on")}{" "}
+                              {formatMalayDate(item.updated_at, lang)}
                             </p>
                           )}
                         </div>
@@ -239,10 +240,10 @@ export default function ListPage() {
                         }`}
                       >
                         {isSpeakingThis && speech.state === "loading"
-                          ? "Sedang membaca..."
+                          ? t("reading")
                           : isSpeakingThis
-                            ? "⏹️ Berhenti"
-                            : "🔊 Dengar"}
+                            ? t("stop")
+                            : `🔊 ${t("listen")}`}
                       </button>
 
                       {!isPaid && (
@@ -258,12 +259,12 @@ export default function ListPage() {
                                 className="h-8 w-8 animate-spin"
                                 aria-hidden="true"
                               />
-                              Menyimpan...
+                              {t("saving")}
                             </>
                           ) : (
                             <>
                               <Check className="h-8 w-8" aria-hidden="true" />
-                              ✅ Sudah bayar
+                              ✅ {t("paid")}
                             </>
                           )}
                         </button>
@@ -282,7 +283,7 @@ export default function ListPage() {
           href="/"
           className="inline-flex min-h-16 w-full items-center justify-center rounded-2xl bg-hijau px-6 text-2xl font-bold text-white shadow-md"
         >
-          Kembali
+          {t("back")}
         </Link>
       </div>
     </div>

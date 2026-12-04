@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Loader2, LogIn, UserPlus } from "lucide-react";
 import BackHomeLink from "@/components/BackHomeLink";
 import { MEMBER_ID_STORAGE_KEY, type SessionMember } from "@/lib/member-session";
+import { useLanguage } from "@/lib/i18n";
 import { getErrorMessage } from "@/lib/utils/errors";
 
 type Mode = "login" | "register";
@@ -11,6 +12,7 @@ type Mode = "login" | "register";
 type AuthResponse = { member?: SessionMember; error?: string };
 
 export default function FamilyLoginPage() {
+  const { t } = useLanguage();
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -78,16 +80,14 @@ export default function FamilyLoginPage() {
       const data = (await res.json()) as AuthResponse;
 
       if (!res.ok || !data.member) {
-        setError(data.error ?? "Tidak dapat log masuk. Sila cuba lagi.");
+        setError(data.error ?? t("login_error"));
         return;
       }
 
       window.localStorage.setItem(MEMBER_ID_STORAGE_KEY, data.member.id);
       window.location.assign("/dashboard");
     } catch (err) {
-      setError(
-        getErrorMessage(err, "Tidak dapat log masuk. Sila cuba lagi.")
-      );
+      setError(getErrorMessage(err, t("login_error")));
     } finally {
       setBusy(false);
     }
@@ -111,9 +111,9 @@ export default function FamilyLoginPage() {
         <div className="space-y-2 text-center">
           <h1 className="text-3xl font-bold text-teks">Ingat-Ingat</h1>
           <p className="text-lg text-teks/70">
-            {mode === "login"
-              ? "Log masuk untuk keluarga"
-              : "Daftar akaun untuk anak"}
+          {mode === "login"
+            ? t("login_heading")
+            : t("register_heading")}
           </p>
         </div>
 
@@ -124,8 +124,8 @@ export default function FamilyLoginPage() {
           className={`h-11 flex-1 rounded-xl transition-colors ${
             mode === "login" ? "bg-white text-teks shadow-sm" : "text-teks/60"
           }`}
-        >
-          Log Masuk
+          >
+          {t("login_tab")}
         </button>
         <button
           type="button"
@@ -133,8 +133,8 @@ export default function FamilyLoginPage() {
           className={`h-11 flex-1 rounded-xl transition-colors ${
             mode === "register" ? "bg-white text-teks shadow-sm" : "text-teks/60"
           }`}
-        >
-          Daftar
+          >
+          {t("register_tab")}
         </button>
       </div>
 
@@ -143,8 +143,8 @@ export default function FamilyLoginPage() {
         className="w-full max-w-sm space-y-5 rounded-3xl bg-white p-6 ring-1 ring-biru/10"
       >
         <div className="space-y-2">
-          <label htmlFor="member-name" className="block text-base font-semibold text-teks">
-            Nama
+          <label htmlFor="member-name" className="block text-base font-semibold text-teks"          >
+            {t("name")}
           </label>
           <input
             id="member-name"
@@ -160,8 +160,8 @@ export default function FamilyLoginPage() {
         {mode === "register" && (
           <div className="space-y-2">
             <label htmlFor="member-phone" className="block text-base font-semibold text-teks">
-              No Telefon{" "}
-              <span className="font-normal text-teks/60">(pilihan)</span>
+              {t("phone")}{" "}
+              <span className="font-normal text-teks/60">{t("optional")}</span>
             </label>
             <input
               id="member-phone"
@@ -175,8 +175,8 @@ export default function FamilyLoginPage() {
         )}
 
         <div className="space-y-2">
-          <label htmlFor="member-password" className="block text-base font-semibold text-teks">
-            Kata Laluan
+          <label htmlFor="member-password" className="block text-base font-semibold text-teks"          >
+            {t("password")}
           </label>
           <input
             id="member-password"
@@ -208,12 +208,12 @@ export default function FamilyLoginPage() {
           ) : (
             <UserPlus className="h-5 w-5" aria-hidden="true" />
           )}
-          {mode === "login" ? "Masuk" : "Daftar"}
+          {mode === "login" ? t("enter") : t("register")}
         </button>
       </form>
 
       <p className="text-sm text-teks/60">
-        Halaman ini untuk anak-anak sahaja. Mak tidak perlu log masuk.
+        {t("login_page_note")}
       </p>
       </div>
     </div>

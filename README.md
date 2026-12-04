@@ -16,6 +16,17 @@ family stays in the loop.
   overdue bills, reminders sent, and a manual "Ingatkan" nudge. Each sibling
   registers once ("Daftar sebagai Anak") and logs in with name + password.
 
+## Languages (BM / EN)
+
+- **Web**: a small "BM | EN" pill toggle at the bottom of every page (not on
+  the login page) switches the whole UI. Stored in localStorage as
+  `ingat_ingat_language` ("bm" default). The AI bill-photo explanation also
+  follows this setting (JSON keys stay Malay, values switch language).
+- **Telegram**: each member picks a language right after connecting via
+  `/start <code>` (🇲🇾 / 🇬🇧 buttons). Stored in
+  `family_members.language` and used for every bot message, menu, and
+  reminder — independent from the web setting.
+
 ## What it does
 
 - 📷 **Ambil Gambar** — photograph a bill or letter; an AI vision model
@@ -104,6 +115,7 @@ Apply the migration in the Supabase SQL editor (or `supabase db push`):
 -- supabase/migrations/001_initial_schema.sql
 -- supabase/migrations/002_member_auth.sql  (password + phone columns)
 -- supabase/migrations/003_item_paid_tracking.sql  (paid_by + paid_at columns)
+-- supabase/migrations/004_bot_language.sql  (language column, default 'bm')
 ```
 
 This creates `family_members`, `items`, `reminders_sent`, RLS policies

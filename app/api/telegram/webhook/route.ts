@@ -1,12 +1,60 @@
 import { NextResponse } from "next/server";
 import { differenceInCalendarDays, format, parseISO } from "date-fns";
-import { ms } from "date-fns/locale";
+import { enGB, ms } from "date-fns/locale";
 import { createAdminClient } from "@/lib/supabase/admin";
 import {
   answerCallbackQuery,
   editMessageText,
   sendTelegramMessage,
 } from "@/lib/telegram/bot";
+import {
+  answerAlreadyPaid,
+  answerBillPaid,
+  answerItemNotFound,
+  answerMakNotConnected,
+  answerReminderSent,
+  answerSendFailed,
+  allPaidMessage,
+  billPaidConfirmation,
+  chooseBillToPay,
+  chooseBillToRemind,
+  connected,
+  dayNote,
+  dueDateLabel,
+  invalidCode,
+  isMakBotRole,
+  itemButtonLabel,
+  languageKeyboard,
+  languageSelected,
+  makBillsTitle,
+  makReminder3Days,
+  memberLanguage,
+  menuForRole,
+  moreItems,
+  noAmountLabel,
+  noItemsMessage,
+  noUnpaidBills,
+  notRegistered,
+  nothingToWorry,
+  paidByLabel,
+  paidHeader,
+  reminderSentConfirmation,
+  siblingRemindedMessage,
+  makPaidMessage,
+  selectLanguagePrompt,
+  startWithoutCode,
+  statusOverdueCount,
+  statusPaidCount,
+  statusTitle,
+  statusUnpaidCount,
+  stopMessage,
+  textOnly,
+  unpaidBillsHeader,
+  unpaidHeader,
+  welcome,
+  weeklyRemindersHeader,
+  type BotLang,
+} from "@/lib/telegram/messages";
 import type { Item } from "@/lib/supabase/types";
 
 type TelegramChat = {
@@ -32,28 +80,18 @@ type TelegramUpdate = {
 const PAID_CALLBACK_PREFIXES = ["paid_", "paid:", "sudah_bayar:"];
 const BAYAR_CALLBACK_PREFIX = "bayar_";
 const INGAT_CALLBACK_PREFIX = "ingat_";
+const LANG_CALLBACK_PREFIX = "lang_";
 
 const MAX_LIST_ITEMS = 15;
 
-const MAK_KEYBOARD = {
-  keyboard: [["📋 Bil Saya"], ["⏰ Peringatan"], ["✅ Sudah Bayar"]],
-  resize_keyboard: true,
-};
-
-const SIBLING_KEYBOARD = {
-  keyboard: [["📋 Bil Mak"], ["🔔 Ingatkan Mak"], ["📊 Status"]],
-  resize_keyboard: true,
-};
-
-const NOT_REGISTERED_MESSAGE =
-  "Maaf, anda belum didaftarkan. Sila hubungi admin keluarga.";
-const TEXT_ONLY_MESSAGE =
-  "Maaf, saya hanya faham mesej teks. Sila pilih dari menu di bawah.";
+const MAK_MENU_TEXTS = ["📋 Bil Saya", "⏰ Peringatan", "✅ Sudah Bayar", "📋 My Bills", "⏰ Reminders", "✅ Paid"];
+const SIBLING_MENU_TEXTS = ["📋 Bil Mak", "🔔 Ingatkan Mak", "📊 Status", "📋 Mak's Bills", "🔔 Remind Mak"];
 
 type MemberRow = {
   id: string;
   name: string;
   role: string;
+  language: string | null;
 };
 
 export async function POST(request: Request) {
@@ -99,46 +137,40 @@ async function handleMessage(message: TelegramMessage) {
   } else {
     const member = await getMemberByChatId(chatId);
     if (!member) {
-      await sendTelegramMessage(chatId, NOT_REGISTERED_MESSAGE);
+      await sendTelegramMessage(chatId, notRegistered("bm"));
       return;
     }
 
-    if (isMumRole(member.role)) {
-      if (text === "📋 Bil Saya") {
-        await handleMakBills(chatId);
-      } else if (text === "⏰ Peringatan") {
-        await handleMakPeringatan(chatId);
-      } else if (text === "✅ Sudah Bayar") {
-        await handleMakSudahBayar(chatId);
-      } else if (text === "") {
-        await sendTelegramMessage(chatId, TEXT_ONLY_MESSAGE, {
-          reply_markup: MAK_KEYBOARD,
-        });
+    const lang = memberLanguage(member.language);
+    const isMak = isMakBotRole(member.role);
+    const menuTexts = isMak ? MAK_MENU_TEXTS : SIBLING_MENU_TEXTS;
+
+    if (text === "") {
+      await sendTelegramMessage(chatId, textOnly(lang), {
+        reply_markup: menuForRole(lang, isMak),
+      });
+    } else if (menuTexts.includes(text)) {
+      if (isMak) {
+        if (text === "📋 Bil Saya" || text === "📋 My Bills") {
+          await handleMakBills(chatId, lang);
+        } else if (text === "⏰ Peringatan" || text === "⏰ Reminders") {
+          await handleMakPeringatan(chatId, lang);
+        } else {
+          await handleMakSudahBayar(chatId, lang);
+        }
       } else {
-        await sendTelegramMessage(
-          chatId,
-          `Salam Mak! 👋\n\nSila pilih dari menu di bawah ya.`,
-          { reply_markup: MAK_KEYBOARD }
-        );
+        if (text === "📋 Bil Mak" || text === "📋 Mak's Bills") {
+          await handleSiblingBills(chatId, lang);
+        } else if (text === "🔔 Ingatkan Mak" || text === "🔔 Remind Mak") {
+          await handleSiblingIngatkan(chatId, lang);
+        } else {
+          await handleSiblingStatus(chatId, lang);
+        }
       }
     } else {
-      if (text === "📋 Bil Mak") {
-        await handleSiblingBills(chatId);
-      } else if (text === "🔔 Ingatkan Mak") {
-        await handleSiblingIngatkan(chatId);
-      } else if (text === "📊 Status") {
-        await handleSiblingStatus(chatId);
-      } else if (text === "") {
-        await sendTelegramMessage(chatId, TEXT_ONLY_MESSAGE, {
-          reply_markup: SIBLING_KEYBOARD,
-        });
-      } else {
-        await sendTelegramMessage(
-          chatId,
-          `Salam ${member.name}! 👋\n\nSila pilih dari menu di bawah.`,
-          { reply_markup: SIBLING_KEYBOARD }
-        );
-      }
+      await sendTelegramMessage(chatId, welcome(lang, isMak, member.name), {
+        reply_markup: menuForRole(lang, isMak),
+      });
     }
   }
 }
@@ -150,12 +182,13 @@ async function handleStart(message: TelegramMessage) {
   if (!code) {
     const member = await getMemberByChatId(chatId);
     if (member) {
-      await sendWelcome(chatId, member);
+      const lang = memberLanguage(member.language);
+      const isMak = isMakBotRole(member.role);
+      await sendTelegramMessage(chatId, welcome(lang, isMak, member.name), {
+        reply_markup: menuForRole(lang, isMak),
+      });
     } else {
-      await sendTelegramMessage(
-        chatId,
-        "Sila buka aplikasi Ingat-Ingat dan guna pautan sambungan untuk mendapatkan kod anda."
-      );
+      await sendTelegramMessage(chatId, startWithoutCode("bm"));
     }
     return;
   }
@@ -163,15 +196,12 @@ async function handleStart(message: TelegramMessage) {
   const supabase = createAdminClient();
   const { data: member } = await supabase
     .from("family_members")
-    .select("id, name, role")
+    .select("id, name, role, language")
     .eq("link_code", code)
     .maybeSingle();
 
   if (!member) {
-    await sendTelegramMessage(
-      chatId,
-      "Kod tidak sah. Sila minta kod baru dari aplikasi."
-    );
+    await sendTelegramMessage(chatId, invalidCode("bm"));
     return;
   }
 
@@ -180,27 +210,27 @@ async function handleStart(message: TelegramMessage) {
     .update({ telegram_chat_id: chatId })
     .eq("id", member.id);
 
-  await sendTelegramMessage(
-    chatId,
-    `Terima kasih, ${member.name}! Anda sudah disambungkan ke Ingat-Ingat. 🎉`,
-    { reply_markup: isMumRole(member.role) ? MAK_KEYBOARD : SIBLING_KEYBOARD }
-  );
+  await sendTelegramMessage(chatId, connected("bm", member.name));
+  await sendTelegramMessage(chatId, selectLanguagePrompt(), {
+    reply_markup: languageKeyboard(),
+  });
 }
 
 async function handleStop(message: TelegramMessage) {
   const chatId = String(message.chat.id);
   const supabase = createAdminClient();
 
+  const member = await getMemberByChatId(chatId);
+  const lang = member ? memberLanguage(member.language) : "bm";
+
   await supabase
     .from("family_members")
     .update({ telegram_chat_id: null })
     .eq("telegram_chat_id", chatId);
 
-  await sendTelegramMessage(
-    chatId,
-    "Sambungan Telegram anda ke Ingat-Ingat telah diputuskan. Jumpa lagi!",
-    { reply_markup: { remove_keyboard: true } }
-  );
+  await sendTelegramMessage(chatId, stopMessage(lang), {
+    reply_markup: { remove_keyboard: true },
+  });
 }
 
 async function handleStatus(message: TelegramMessage) {
@@ -209,14 +239,18 @@ async function handleStatus(message: TelegramMessage) {
 
   const { data: member } = await supabase
     .from("family_members")
-    .select("id, name")
+    .select("id, name, role, language")
     .eq("telegram_chat_id", chatId)
-    .maybeSingle();
+    .order("created_at", { ascending: true })
+    .limit(1);
 
-  if (!member) {
-    await sendTelegramMessage(chatId, NOT_REGISTERED_MESSAGE);
+  const found = member?.[0] ?? null;
+  if (!found) {
+    await sendTelegramMessage(chatId, notRegistered("bm"));
     return;
   }
+
+  const lang = memberLanguage(found.language);
 
   const { data: items } = await supabase
     .from("items")
@@ -226,49 +260,48 @@ async function handleStatus(message: TelegramMessage) {
     .limit(10);
 
   if (!items || items.length === 0) {
-    await sendTelegramMessage(
-      chatId,
-      `Semua sudah selesai, ${member.name}! Tiada item yang tertunggak.`
-    );
+    const doneText =
+      lang === "bm"
+        ? `Semua sudah selesai, ${found.name}! Tiada item yang tertunggak.`
+        : `All done, ${found.name}! No outstanding items.`;
+    await sendTelegramMessage(chatId, doneText);
     return;
   }
 
-  const lines = items.map((item) => formatItemLine(item));
+  const paidButtonText = lang === "bm" ? "Sudah bayar" : "Mark paid";
+  const lines = items.map((item) => formatItemLine(item, lang));
   const replyMarkup = {
     inline_keyboard: items.map((item) => [
       {
-        text: `Sudah bayar: ${truncate(item.title, 30)}`,
+        text: `${paidButtonText}: ${item.title.slice(0, 30)}`,
         callback_data: `paid_${item.id}`,
       },
     ]),
   };
 
-  await sendTelegramMessage(
-    chatId,
-    `Item yang belum selesai:\n\n${lines.join("\n")}`,
-    { reply_markup: replyMarkup }
-  );
+  const header =
+    lang === "bm" ? "Item yang belum selesai:" : "Outstanding items:";
+  await sendTelegramMessage(chatId, `${header}\n\n${lines.join("\n")}`, {
+    reply_markup: replyMarkup,
+  });
 }
 
-async function handleMakBills(chatId: string) {
+async function handleMakBills(chatId: string, lang: BotLang) {
   const items = await fetchUnpaidItems();
 
   if (items.length === 0) {
-    await sendTelegramMessage(
-      chatId,
-      "Tiada apa yang perlu dibimbangkan minggu ini 😊"
-    );
+    await sendTelegramMessage(chatId, nothingToWorry(lang));
     return;
   }
 
-  const lines = items.map((item) => formatMakItemLine(item));
+  const lines = items.map((item) => formatMakItemLine(item, lang));
   await sendTelegramMessage(
     chatId,
-    `📋 Bil yang belum bayar:\n\n${lines.join("\n")}`
+    `${unpaidBillsHeader(lang)}\n\n${lines.join("\n")}`
   );
 }
 
-async function handleMakPeringatan(chatId: string) {
+async function handleMakPeringatan(chatId: string, lang: BotLang) {
   const items = (await fetchUnpaidItems()).filter((item) => {
     if (item.due_date === null) return false;
     const days = daysUntil(item.due_date);
@@ -276,43 +309,37 @@ async function handleMakPeringatan(chatId: string) {
   });
 
   if (items.length === 0) {
-    await sendTelegramMessage(
-      chatId,
-      "Tiada apa yang perlu dibimbangkan minggu ini 😊"
-    );
+    await sendTelegramMessage(chatId, nothingToWorry(lang));
     return;
   }
 
-  const lines = items.map((item) => formatMakItemLine(item));
-  await sendTelegramMessage(chatId, `⏰ Peringatan\n\n${lines.join("\n")}`);
+  const lines = items.map((item) => formatMakItemLine(item, lang));
+  await sendTelegramMessage(chatId, `${weeklyRemindersHeader(lang)}\n\n${lines.join("\n")}`);
 }
 
-async function handleMakSudahBayar(chatId: string) {
+async function handleMakSudahBayar(chatId: string, lang: BotLang) {
   const items = await fetchUnpaidItems();
 
   if (items.length === 0) {
-    await sendTelegramMessage(
-      chatId,
-      "Tiada bil yang belum bayar. Syabas Mak!"
-    );
+    await sendTelegramMessage(chatId, noUnpaidBills(lang));
     return;
   }
 
   const replyMarkup = {
     inline_keyboard: items.slice(0, MAX_LIST_ITEMS).map((item) => [
       {
-        text: itemButtonLabel(item),
+        text: itemButtonLabel(item.title, item.amount),
         callback_data: `${BAYAR_CALLBACK_PREFIX}${item.id}`,
       },
     ]),
   };
 
-  await sendTelegramMessage(chatId, "Pilih bil yang sudah bayar:", {
+  await sendTelegramMessage(chatId, chooseBillToPay(lang), {
     reply_markup: replyMarkup,
   });
 }
 
-async function handleSiblingBills(chatId: string) {
+async function handleSiblingBills(chatId: string, lang: BotLang) {
   const supabase = createAdminClient();
   const { data: items } = await supabase
     .from("items")
@@ -322,10 +349,7 @@ async function handleSiblingBills(chatId: string) {
 
   const all = items ?? [];
   if (all.length === 0) {
-    await sendTelegramMessage(
-      chatId,
-      "Tiada bil lagi. Sila tambah dari aplikasi Ingat-Ingat ya."
-    );
+    await sendTelegramMessage(chatId, noItemsMessage(lang));
     return;
   }
 
@@ -342,56 +366,56 @@ async function handleSiblingBills(chatId: string) {
       (item.paid_at ?? item.updated_at) >= monthStart
   );
 
-  const sections: string[] = ["📋 Bil Mak\n"];
+  const sections: string[] = [makBillsTitle(lang), ""];
 
   if (unpaid.length > 0) {
     const lines = unpaid
       .slice(0, MAX_LIST_ITEMS)
-      .map((item) => formatSiblingUnpaidLine(item));
+      .map((item) => formatSiblingUnpaidLine(item, lang));
     if (unpaid.length > MAX_LIST_ITEMS) {
-      lines.push(`… dan ${unpaid.length - MAX_LIST_ITEMS} lagi`);
+      lines.push(moreItems(lang, unpaid.length - MAX_LIST_ITEMS));
     }
-    sections.push(`🔴 Belum bayar:\n${lines.join("\n")}\n`);
+    sections.push(`${unpaidHeader(lang)}\n${lines.join("\n")}`);
   } else {
-    sections.push("🔴 Belum bayar:\nSemua sudah dibayar! 🎉\n");
+    sections.push(`${unpaidHeader(lang)}\n${allPaidMessage(lang)}`);
   }
 
   if (paidThisMonth.length > 0) {
     const lines = paidThisMonth
       .slice(0, MAX_LIST_ITEMS)
-      .map((item) => formatSiblingPaidLine(item));
+      .map((item) => formatSiblingPaidLine(item, lang));
     if (paidThisMonth.length > MAX_LIST_ITEMS) {
-      lines.push(`… dan ${paidThisMonth.length - MAX_LIST_ITEMS} lagi`);
+      lines.push(moreItems(lang, paidThisMonth.length - MAX_LIST_ITEMS));
     }
-    sections.push(`✅ Sudah bayar:\n${lines.join("\n")}`);
+    sections.push(`${paidHeader(lang)}\n${lines.join("\n")}`);
   }
 
-  await sendTelegramMessage(chatId, sections.join("\n").trim());
+  await sendTelegramMessage(chatId, sections.join("\n\n").trim());
 }
 
-async function handleSiblingIngatkan(chatId: string) {
+async function handleSiblingIngatkan(chatId: string, lang: BotLang) {
   const items = await fetchUnpaidItems();
 
   if (items.length === 0) {
-    await sendTelegramMessage(chatId, "Semua bil sudah dibayar! Syabas! 🎉");
+    await sendTelegramMessage(chatId, noUnpaidBills(lang));
     return;
   }
 
   const replyMarkup = {
     inline_keyboard: items.slice(0, MAX_LIST_ITEMS).map((item) => [
       {
-        text: itemButtonLabel(item),
+        text: itemButtonLabel(item.title, item.amount),
         callback_data: `${INGAT_CALLBACK_PREFIX}${item.id}`,
       },
     ]),
   };
 
-  await sendTelegramMessage(chatId, "Pilih bil untuk ingatkan Mak:", {
+  await sendTelegramMessage(chatId, chooseBillToRemind(lang), {
     reply_markup: replyMarkup,
   });
 }
 
-async function handleSiblingStatus(chatId: string) {
+async function handleSiblingStatus(chatId: string, lang: BotLang) {
   const supabase = createAdminClient();
   const { data: items } = await supabase
     .from("items")
@@ -422,13 +446,13 @@ async function handleSiblingStatus(chatId: string) {
   await sendTelegramMessage(
     chatId,
     [
-      "📊 Status Bil Mak",
+      statusTitle(lang),
       "",
-      `🔴 Belum bayar: ${unpaid.length} bil`,
+      statusUnpaidCount(lang, unpaid.length),
       "",
-      `⚠️ Lewat: ${overdue.length} bil`,
+      statusOverdueCount(lang, overdue.length),
       "",
-      `✅ Sudah bayar bulan ini: ${paidThisMonth.length} bil (Jumlah: RM${totalPaid.toFixed(2)})`,
+      statusPaidCount(lang, paidThisMonth.length, totalPaid),
     ].join("\n")
   );
 }
@@ -438,7 +462,9 @@ async function handleCallbackQuery(
 ) {
   const data = callbackQuery.data ?? "";
 
-  if (data.startsWith(BAYAR_CALLBACK_PREFIX)) {
+  if (data.startsWith(LANG_CALLBACK_PREFIX)) {
+    await handleLangCallback(callbackQuery, data.slice(LANG_CALLBACK_PREFIX.length));
+  } else if (data.startsWith(BAYAR_CALLBACK_PREFIX)) {
     await handleBayarCallback(
       callbackQuery,
       data.slice(BAYAR_CALLBACK_PREFIX.length)
@@ -451,7 +477,45 @@ async function handleCallbackQuery(
   } else if (parsePaidCallbackData(data)) {
     await handlePaidCallback(callbackQuery, parsePaidCallbackData(data)!);
   } else {
-    await answerCallbackQuery(callbackQuery.id);
+    await answerCallbackBestEffort(callbackQuery.id);
+  }
+}
+
+async function handleLangCallback(
+  callbackQuery: NonNullable<TelegramUpdate["callback_query"]>,
+  langValue: string
+) {
+  const lang: BotLang = langValue === "en" ? "en" : "bm";
+  const chatId = callbackQuery.message
+    ? String(callbackQuery.message.chat.id)
+    : null;
+
+  const supabase = createAdminClient();
+  if (chatId) {
+    await supabase
+      .from("family_members")
+      .update({ language: lang })
+      .eq("telegram_chat_id", chatId);
+  }
+
+  await answerCallbackBestEffort(callbackQuery.id, languageSelected(lang));
+
+  if (callbackQuery.message) {
+    await editMessageBestEffort(
+      String(callbackQuery.message.chat.id),
+      callbackQuery.message.message_id,
+      languageSelected(lang)
+    );
+  }
+
+  if (chatId) {
+    const member = await getMemberByChatId(chatId);
+    if (member) {
+      const isMak = isMakBotRole(member.role);
+      await sendTelegramMessage(chatId, welcome(lang, isMak, member.name), {
+        reply_markup: menuForRole(lang, isMak),
+      });
+    }
   }
 }
 
@@ -459,7 +523,14 @@ async function handleBayarCallback(
   callbackQuery: NonNullable<TelegramUpdate["callback_query"]>,
   itemId: string
 ) {
+  const chatId = callbackQuery.message
+    ? String(callbackQuery.message.chat.id)
+    : null;
+
   const supabase = createAdminClient();
+  const member = chatId ? await getMemberByChatId(chatId) : null;
+  const lang = member ? memberLanguage(member.language) : "bm";
+
   const { data: item } = await supabase
     .from("items")
     .select("id, title, amount, status")
@@ -467,15 +538,12 @@ async function handleBayarCallback(
     .maybeSingle();
 
   if (!item) {
-    await answerCallbackBestEffort(callbackQuery.id, "Item ini tidak dijumpai.");
+    await answerCallbackBestEffort(callbackQuery.id, answerItemNotFound(lang));
     return;
   }
 
   if (item.status === "sudah_bayar") {
-    await answerCallbackBestEffort(
-      callbackQuery.id,
-      "Item ini sudah ditanda dibayar sebelum ini."
-    );
+    await answerCallbackBestEffort(callbackQuery.id, answerAlreadyPaid(lang));
     return;
   }
 
@@ -490,22 +558,20 @@ async function handleBayarCallback(
     })
     .eq("id", itemId);
 
-  await answerCallbackBestEffort(callbackQuery.id, "Alhamdulillah! ✅");
+  await answerCallbackBestEffort(callbackQuery.id, answerBillPaid(lang));
 
   if (callbackQuery.message) {
     await editMessageBestEffort(
       String(callbackQuery.message.chat.id),
       callbackQuery.message.message_id,
-      `Alhamdulillah! ${item.title} sudah ditandai sebagai sudah bayar ✅`
+      billPaidConfirmation(lang, item.title)
     );
   }
 
-  const amountPart =
-    item.amount !== null ? ` (RM${item.amount.toFixed(2)})` : "";
   await notifySiblings(
     supabase,
-    null,
-    `Mak sudah bayar ${item.title}${amountPart}. Terima kasih Mak! ❤️`
+    chatId,
+    makPaidMessage(lang, { title: item.title, amount: item.amount })
   );
 }
 
@@ -523,18 +589,12 @@ async function handleIngatCallback(
 
   const supabase = createAdminClient();
 
-  const { data: memberRows } = await supabase
-    .from("family_members")
-    .select("id, name, role, telegram_chat_id")
-    .eq("telegram_chat_id", chatId)
-    .order("created_at", { ascending: true })
-    .limit(1);
-
-  const sibling = memberRows?.[0] ?? null;
-  if (!sibling || isMumRole(sibling.role)) {
+  const sibling = await getMemberByChatId(chatId);
+  if (!sibling || isMakBotRole(sibling.role)) {
     await answerCallbackBestEffort(callbackQuery.id);
     return;
   }
+  const lang = memberLanguage(sibling.language);
 
   const { data: item } = await supabase
     .from("items")
@@ -543,21 +603,18 @@ async function handleIngatCallback(
     .maybeSingle();
 
   if (!item) {
-    await answerCallbackBestEffort(callbackQuery.id, "Item ini tidak dijumpai.");
+    await answerCallbackBestEffort(callbackQuery.id, answerItemNotFound(lang));
     return;
   }
 
   if (item.status === "sudah_bayar") {
-    await answerCallbackBestEffort(
-      callbackQuery.id,
-      "Item ini sudah ditanda dibayar sebelum ini."
-    );
+    await answerCallbackBestEffort(callbackQuery.id, answerAlreadyPaid(lang));
     return;
   }
 
   const { data: makRows } = await supabase
     .from("family_members")
-    .select("id, name, telegram_chat_id")
+    .select("id, name, telegram_chat_id, language")
     .ilike("role", "mum")
     .not("telegram_chat_id", "is", null)
     .order("created_at", { ascending: true })
@@ -567,44 +624,47 @@ async function handleIngatCallback(
   if (!mak || !mak.telegram_chat_id) {
     await answerCallbackBestEffort(
       callbackQuery.id,
-      "Mak belum sambungkan Telegram."
+      answerMakNotConnected(lang)
     );
     return;
   }
 
-  const dateText =
-    item.due_date !== null ? ` sebelum ${formatDateOnly(item.due_date)}` : "";
-  const amountPart =
-    item.amount !== null ? ` (RM${item.amount.toFixed(2)})` : "";
+  const makLang = memberLanguage(mak.language);
 
   try {
     await sendTelegramMessage(
       mak.telegram_chat_id,
-      `Mak, ${item.title} perlu dibayar${dateText}${amountPart}. Jangan lupa ya Mak! ❤️`
+      makReminder3Days(makLang, {
+        title: item.title,
+        date: item.due_date !== null ? formatDateOnly(item.due_date, makLang) : "",
+        amount: item.amount,
+      })
     );
   } catch (error) {
     console.error("Send reminder to mak failed:", error);
-    await answerCallbackBestEffort(
-      callbackQuery.id,
-      "Tidak dapat hantar ke Telegram Mak. Sila cuba lagi."
-    );
+    await answerCallbackBestEffort(callbackQuery.id, answerSendFailed(lang));
     return;
   }
 
-  await answerCallbackBestEffort(callbackQuery.id, "Peringatan dihantar ✅");
+  await answerCallbackBestEffort(callbackQuery.id, answerReminderSent(lang));
 
   if (callbackQuery.message) {
     await editMessageBestEffort(
       String(callbackQuery.message.chat.id),
       callbackQuery.message.message_id,
-      `Peringatan tentang ${item.title} telah dihantar kepada Mak ✅`
+      reminderSentConfirmation(lang)
     );
   }
 
   await notifySiblings(
     supabase,
-    sibling.id,
-    `${sibling.name} sudah ingatkan Mak tentang ${item.title}${amountPart}.`
+    chatId,
+    (recipientLang: BotLang) =>
+      siblingRemindedMessage(recipientLang, {
+        name: sibling.name,
+        title: item.title,
+        amount: item.amount,
+      })
   );
 }
 
@@ -613,6 +673,13 @@ async function handlePaidCallback(
   itemId: string
 ) {
   const supabase = createAdminClient();
+  const chatId = callbackQuery.message
+    ? String(callbackQuery.message.chat.id)
+    : null;
+
+  const member = chatId ? await getMemberByChatId(chatId) : null;
+  const lang = member ? memberLanguage(member.language) : "bm";
+
   const { data: item } = await supabase
     .from("items")
     .select("id, title, status")
@@ -620,15 +687,12 @@ async function handlePaidCallback(
     .maybeSingle();
 
   if (!item) {
-    await answerCallbackBestEffort(callbackQuery.id, "Item ini tidak dijumpai.");
+    await answerCallbackBestEffort(callbackQuery.id, answerItemNotFound(lang));
     return;
   }
 
   if (item.status === "sudah_bayar") {
-    await answerCallbackBestEffort(
-      callbackQuery.id,
-      "Item ini sudah ditanda dibayar sebelum ini."
-    );
+    await answerCallbackBestEffort(callbackQuery.id, answerAlreadyPaid(lang));
     return;
   }
 
@@ -637,40 +701,85 @@ async function handlePaidCallback(
     .update({ status: "sudah_bayar", updated_at: new Date().toISOString() })
     .eq("id", itemId);
 
-  await answerCallbackBestEffort(
-    callbackQuery.id,
-    "Terima kasih! Sudah ditandakan sebagai sudah bayar."
-  );
-
-  const chatId = callbackQuery.message
-    ? String(callbackQuery.message.chat.id)
-    : null;
+  const thanksText =
+    lang === "bm"
+      ? "Terima kasih! Sudah ditandakan sebagai sudah bayar."
+      : "Thank you! Marked as paid.";
+  await answerCallbackBestEffort(callbackQuery.id, thanksText);
 
   if (callbackQuery.message) {
     await editMessageBestEffort(
       String(callbackQuery.message.chat.id),
       callbackQuery.message.message_id,
-      `Terima kasih! ${item.title} sudah ditandakan sebagai sudah bayar.`
+      lang === "bm"
+        ? `Terima kasih! ${item.title} sudah ditandakan sebagai sudah bayar.`
+        : `Thank you! ${item.title} has been marked as paid.`
     );
   }
 
   const { data: members } = await supabase
     .from("family_members")
-    .select("id, name, telegram_chat_id")
+    .select("id, name, telegram_chat_id, language")
     .not("telegram_chat_id", "is", null);
 
-  const tapper =
-    (members ?? []).find(
-      (member) => chatId !== null && member.telegram_chat_id === chatId
-    ) ?? null;
-  const notification = `Ingat-Ingat: ${item.title} sudah ditandakan sudah bayar${tapper ? ` oleh ${tapper.name}` : ""}.`;
+  const notification = (recipientLang: BotLang) =>
+    recipientLang === "bm"
+      ? `Ingat-Ingat: ${item.title} sudah ditandakan sudah bayar${member ? ` oleh ${member.name}` : ""}.`
+      : `Ingat-Ingat: ${item.title} has been marked as paid${member ? ` by ${member.name}` : ""}.`;
 
-  for (const member of members ?? []) {
-    if (!member.telegram_chat_id || member.telegram_chat_id === chatId) {
+  for (const row of members ?? []) {
+    if (!row.telegram_chat_id || row.telegram_chat_id === chatId) {
       continue;
     }
     try {
-      await sendTelegramMessage(member.telegram_chat_id, notification);
+      await sendTelegramMessage(
+        row.telegram_chat_id,
+        notification(memberLanguage(row.language))
+      );
+    } catch (error) {
+      console.error(`Notify member ${row.name} failed:`, error);
+    }
+  }
+}
+
+async function getMemberByChatId(chatId: string): Promise<MemberRow | null> {
+  const supabase = createAdminClient();
+  const { data: rows } = await supabase
+    .from("family_members")
+    .select("id, name, role, language")
+    .eq("telegram_chat_id", chatId)
+    .order("created_at", { ascending: true })
+    .limit(10);
+
+  const members = rows ?? [];
+  if (members.length === 0) return null;
+  return members.find((entry) => isMakBotRole(entry.role)) ?? members[0];
+}
+
+async function notifySiblings(
+  supabase: ReturnType<typeof createAdminClient>,
+  excludeChatId: string | null,
+  message: string | ((recipientLang: BotLang) => string)
+) {
+  const { data: members } = await supabase
+    .from("family_members")
+    .select("id, name, role, telegram_chat_id, language")
+    .not("telegram_chat_id", "is", null);
+
+  for (const member of members ?? []) {
+    if (!member.telegram_chat_id) continue;
+    if (isMakBotRole(member.role)) continue;
+    if (excludeChatId !== null && member.telegram_chat_id === excludeChatId) {
+      continue;
+    }
+
+    const text =
+      typeof message === "function"
+        ? message(memberLanguage(member.language))
+        : message;
+
+    try {
+      await sendTelegramMessage(member.telegram_chat_id, text);
     } catch (error) {
       console.error(`Notify member ${member.name} failed:`, error);
     }
@@ -697,53 +806,6 @@ async function editMessageBestEffort(
   }
 }
 
-async function getMemberByChatId(chatId: string): Promise<MemberRow | null> {  const supabase = createAdminClient();
-  const { data: rows } = await supabase
-    .from("family_members")
-    .select("id, name, role")
-    .eq("telegram_chat_id", chatId)
-    .order("created_at", { ascending: true })
-    .limit(10);
-
-  const members = rows ?? [];
-  if (members.length === 0) return null;
-  return members.find((member) => isMumRole(member.role)) ?? members[0];
-}
-
-async function notifySiblings(
-  supabase: ReturnType<typeof createAdminClient>,
-  excludeMemberId: string | null,
-  message: string
-) {
-  const { data: members } = await supabase
-    .from("family_members")
-    .select("id, name, role, telegram_chat_id")
-    .not("telegram_chat_id", "is", null);
-
-  for (const member of members ?? []) {
-    if (!member.telegram_chat_id) continue;
-    if (isMumRole(member.role)) continue;
-    if (excludeMemberId !== null && member.id === excludeMemberId) continue;
-
-    try {
-      await sendTelegramMessage(member.telegram_chat_id, message);
-    } catch (error) {
-      console.error(`Notify member ${member.name} failed:`, error);
-    }
-  }
-}
-
-async function sendWelcome(chatId: string, member: MemberRow) {
-  const isMak = isMumRole(member.role);
-  await sendTelegramMessage(
-    chatId,
-    isMak
-      ? `Salam Mak! 👋\n\nSila pilih dari menu di bawah ya.`
-      : `Salam ${member.name}! 👋\n\nSila pilih dari menu di bawah.`,
-    { reply_markup: isMak ? MAK_KEYBOARD : SIBLING_KEYBOARD }
-  );
-}
-
 async function fetchUnpaidItems() {
   const supabase = createAdminClient();
   const { data: items } = await supabase
@@ -755,28 +817,26 @@ async function fetchUnpaidItems() {
   return items ?? [];
 }
 
-function isMumRole(role: string): boolean {
-  const normalized = role.toLowerCase();
-  return normalized === "mum" || normalized === "mak";
-}
-
 function daysUntil(dateText: string): number {
   return differenceInCalendarDays(parseISO(dateText), new Date());
 }
 
-function formatDateOnly(dateText: string): string {
-  return format(parseISO(dateText), "d MMM yyyy", { locale: ms });
+function formatDateOnly(dateText: string, lang: BotLang): string {
+  return format(parseISO(dateText), "d MMM yyyy", {
+    locale: lang === "en" ? enGB : ms,
+  });
 }
 
 function formatMakItemLine(
-  item: Pick<Item, "title" | "amount" | "due_date" | "status">
+  item: Pick<Item, "title" | "amount" | "due_date" | "status">,
+  lang: BotLang
 ): string {
   const parts = [item.title];
   if (item.amount !== null) {
     parts.push(`RM${item.amount.toFixed(2)}`);
   }
   if (item.due_date) {
-    parts.push(`Tarikh akhir: ${formatDueDate(item.due_date)}`);
+    parts.push(`${dueDateLabel(lang)} ${formatDueDate(item.due_date, lang)}`);
   }
   if (item.status === "lewat") {
     parts.push("⚠️ LEWAT!");
@@ -785,34 +845,28 @@ function formatMakItemLine(
 }
 
 function formatSiblingUnpaidLine(
-  item: Pick<Item, "title" | "amount" | "due_date" | "status">
+  item: Pick<Item, "title" | "amount" | "due_date" | "status">,
+  lang: BotLang
 ): string {
-  const amount = item.amount !== null ? `RM${item.amount.toFixed(2)}` : "tiada jumlah";
+  const amount =
+    item.amount !== null ? `RM${item.amount.toFixed(2)}` : noAmountLabel(lang);
   const datePart =
-    item.due_date !== null ? `, tarikh akhir ${formatDateOnly(item.due_date)}` : "";
+    item.due_date !== null
+      ? `, ${formatDateOnly(item.due_date, lang)}`
+      : "";
   const days = item.due_date !== null ? daysUntil(item.due_date) : null;
-  const dayNote =
-    days === null
-      ? ""
-      : days < 0
-        ? " (LEWAT!)"
-        : days === 0
-          ? " (hari ini)"
-          : ` (${days} hari lagi)`;
-  return `• ${item.title} — ${amount}${datePart}${dayNote}`;
+  const note = days === null ? "" : dayNote(lang, days);
+  return `• ${item.title} — ${amount}${datePart}${note ? ` ${note}` : ""}`;
 }
 
 function formatSiblingPaidLine(
-  item: Pick<Item, "title" | "amount" | "paid_by">
+  item: Pick<Item, "title" | "amount" | "paid_by">,
+  lang: BotLang
 ): string {
-  const amount = item.amount !== null ? `RM${item.amount.toFixed(2)}` : "tiada jumlah";
-  const payer = item.paid_by !== null ? ` (dibayar oleh ${item.paid_by})` : "";
+  const amount =
+    item.amount !== null ? `RM${item.amount.toFixed(2)}` : noAmountLabel(lang);
+  const payer = item.paid_by !== null ? ` ${paidByLabel(lang, item.paid_by)}` : "";
   return `• ${item.title} — ${amount}${payer}`;
-}
-
-function itemButtonLabel(item: Pick<Item, "title" | "amount">): string {
-  const amount = item.amount !== null ? ` - RM${item.amount}` : "";
-  return `${truncate(item.title, 40)}${amount}`;
 }
 
 function parsePaidCallbackData(data: string): string | null {
@@ -824,7 +878,10 @@ function parsePaidCallbackData(data: string): string | null {
   return null;
 }
 
-function formatItemLine(item: Pick<Item, "title" | "amount" | "due_date" | "status">): string {
+function formatItemLine(
+  item: Pick<Item, "title" | "amount" | "due_date" | "status">,
+  lang: BotLang
+): string {
   const parts = [item.title];
 
   if (item.amount !== null) {
@@ -832,30 +889,30 @@ function formatItemLine(item: Pick<Item, "title" | "amount" | "due_date" | "stat
   }
 
   if (item.due_date) {
-    parts.push(formatDueDate(item.due_date));
+    parts.push(formatDueDate(item.due_date, lang));
   }
 
   if (item.status === "lewat") {
-    parts.push("LEWAT");
+    parts.push(lang === "bm" ? "LEWAT" : "OVERDUE");
   }
 
   return `• ${parts.join(" — ")}`;
 }
 
-function formatDueDate(dueDate: string): string {
+function formatDueDate(dueDate: string, lang: BotLang): string {
   const date = parseISO(dueDate);
-  const formatted = format(date, "d MMM yyyy", { locale: ms });
+  const formatted = format(date, "d MMM yyyy", {
+    locale: lang === "en" ? enGB : ms,
+  });
   const daysLeft = differenceInCalendarDays(date, new Date());
 
   if (daysLeft === 0) {
-    return `${formatted} (hari ini)`;
+    return `${formatted} ${dayNote(lang, 0)}`;
   }
   if (daysLeft < 0) {
-    return `${formatted} (lewat ${-daysLeft} hari)`;
+    return lang === "bm"
+      ? `${formatted} (lewat ${-daysLeft} hari)`
+      : `${formatted} (${-daysLeft} days overdue)`;
   }
-  return `${formatted} (${daysLeft} hari lagi)`;
-}
-
-function truncate(text: string, maxLength: number): string {
-  return text.length <= maxLength ? text : `${text.slice(0, maxLength - 1)}…`;
+  return `${formatted} ${dayNote(lang, daysLeft)}`;
 }

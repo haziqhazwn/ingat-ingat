@@ -1,8 +1,20 @@
 import "server-only";
 
+import { format, parseISO } from "date-fns";
+import { enGB, ms } from "date-fns/locale";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendTelegramMessage } from "@/lib/telegram/bot";
-import { daysUntil, formatMalayDate } from "@/lib/utils/dates";
+import {
+  isMakBotRole,
+  makReminder3Days,
+  makReminderDueToday,
+  makReminderOverdue,
+  memberLanguage,
+  siblingOverdueEscalation,
+  siblingReminder,
+  type BotLang,
+} from "@/lib/telegram/messages";
+import { daysUntil } from "@/lib/utils/dates";
 
 export type ReminderRunSummary = {
   itemsChecked: number;
@@ -39,7 +51,7 @@ export async function checkAndSendReminders(): Promise<ReminderRunSummary> {
 
   const { data: members, error: membersError } = await supabase
     .from("family_members")
-    .select("id, name, role, telegram_chat_id");
+    .select("id, name, role, telegram_chat_id, language");
 
   if (membersError) {
     throw new Error(`Gagal membaca ahli keluarga: ${membersError.message}`);
@@ -49,8 +61,7 @@ export async function checkAndSendReminders(): Promise<ReminderRunSummary> {
   const mum =
     allMembers.find(
       (member) =>
-        member.role.toLowerCase() === "mum" &&
-        member.telegram_chat_id !== null
+        isMakBotRole(member.role) && member.telegram_chat_id !== null
     ) ?? null;
   const familyMembers = allMembers.filter(
     (member) =>
@@ -96,19 +107,35 @@ export async function checkAndSendReminders(): Promise<ReminderRunSummary> {
       continue;
     }
 
-    const amountText =
-      item.amount !== null ? `RM${item.amount.toFixed(2)}` : "tiada jumlah";
-    const dateText = formatMalayDate(dueDate);
+    const makLang = mum ? memberLanguage(mum.language) : "bm";
+    const dateText = formatBotDate(dueDate, makLang);
 
     if (mum && mum.telegram_chat_id) {
-      const mumText = `Salam ${mum.name}, ingat ya: ${item.title}, ${amountText}, perlu bayar sebelum ${dateText}. Klik di bawah jika sudah bayar.`;
+      const makText =
+        reminderType === "3_hari_sebelum"
+          ? makReminder3Days(makLang, {
+              title: item.title,
+              date: dateText,
+              amount: item.amount,
+            })
+          : reminderType === "hari_ini"
+            ? makReminderDueToday(makLang, {
+                title: item.title,
+                amount: item.amount,
+              })
+            : makReminderOverdue(makLang, {
+                title: item.title,
+                amount: item.amount,
+              });
+
+      const paidButtonText = makLang === "bm" ? "✅ Sudah bayar" : "✅ Paid";
       try {
-        await sendTelegramMessage(mum.telegram_chat_id, mumText, {
+        await sendTelegramMessage(mum.telegram_chat_id, makText, {
           reply_markup: {
             inline_keyboard: [
               [
                 {
-                  text: "✅ Sudah bayar",
+                  text: paidButtonText,
                   callback_data: `${PAID_CALLBACK_PREFIX}${item.id}`,
                 },
               ],
@@ -128,16 +155,20 @@ export async function checkAndSendReminders(): Promise<ReminderRunSummary> {
       }
     }
 
-    const statusText =
-      reminderType === "lewat"
-        ? "LEPAT!"
-        : reminderType === "hari_ini"
-          ? "hari ini"
-          : "3 hari lagi";
-    const familyText = `Ingat-Ingat: ${mum?.name ?? "Mak"} ada ${item.title} ${amountText} tamat ${dateText}. Status: ${statusText}`;
-
     for (const member of familyMembers) {
       if (!member.telegram_chat_id) continue;
+      const memberLang = memberLanguage(member.language);
+      const familyText =
+        reminderType === "lewat"
+          ? siblingOverdueEscalation(memberLang, {
+              title: item.title,
+              date: formatBotDate(dueDate, memberLang),
+            })
+          : siblingReminder(memberLang, {
+              title: item.title,
+              date: formatBotDate(dueDate, memberLang),
+              amount: item.amount,
+            });
       try {
         await sendTelegramMessage(member.telegram_chat_id, familyText);
         await supabase.from("reminders_sent").insert({
@@ -155,4 +186,14 @@ export async function checkAndSendReminders(): Promise<ReminderRunSummary> {
   }
 
   return summary;
+}
+
+function formatBotDate(dateText: string, lang: BotLang): string {
+  try {
+    return format(parseISO(dateText), "d MMM yyyy", {
+      locale: lang === "en" ? enGB : ms,
+    });
+  } catch {
+    return dateText;
+  }
 }

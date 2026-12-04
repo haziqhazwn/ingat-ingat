@@ -6,7 +6,8 @@ import { useRouter } from "next/navigation";
 import { Check, Loader2, Mic, Square } from "lucide-react";
 import Button from "@/components/Button";
 import InfoCard from "@/components/mum/InfoCard";
-import { CATEGORY_LABELS, ITEM_CATEGORIES } from "@/lib/items";
+import { categoryLabel, ITEM_CATEGORIES } from "@/lib/items";
+import { useLanguage } from "@/lib/i18n";
 import { formatMalayDate } from "@/lib/utils/dates";
 import { getErrorMessage } from "@/lib/utils/errors";
 import {
@@ -27,10 +28,9 @@ type EditDraft = {
   kitaran: string;
 };
 
-const SAVE_ERROR_MESSAGE = "Tidak dapat menyimpan. Sila cuba lagi.";
-
 export default function VoiceAddPage() {
   const router = useRouter();
+  const { lang, t } = useLanguage();
   const [phase, setPhase] = useState<Phase>("idle");
   const [transcript, setTranscript] = useState("");
   const [draft, setDraft] = useState<VoiceItemDraft | null>(null);
@@ -47,7 +47,7 @@ export default function VoiceAddPage() {
     setEditDraft(null);
 
     if (!isSpeechRecognitionSupported()) {
-      setError("Pelayar anda tidak menyokong input suara.");
+      setError(t("voice_unsupported"));
       return;
     }
 
@@ -86,7 +86,7 @@ export default function VoiceAddPage() {
         setError(
           "error" in data
             ? data.error
-            : "Tidak dapat memahami suara anda. Sila cuba lagi."
+            : t("voice_error")
         );
         setPhase("idle");
         return;
@@ -96,7 +96,7 @@ export default function VoiceAddPage() {
       setPhase("confirm");
     } catch (error) {
       setError(
-        getErrorMessage(error, "Tidak dapat memahami suara anda. Sila cuba lagi.")
+        getErrorMessage(error, t("voice_error"))
       );
       setPhase("idle");
     }
@@ -149,7 +149,7 @@ export default function VoiceAddPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: draft.title ?? "Peringatan",
+          title: draft.title ?? t("reminder_title_fallback"),
           category: draft.category,
           amount: draft.amount,
           due_date: draft.due_date,
@@ -160,7 +160,7 @@ export default function VoiceAddPage() {
       const data = (await res.json()) as { item?: unknown; error?: string };
 
       if (!res.ok || !data.item) {
-        setError(data.error ?? SAVE_ERROR_MESSAGE);
+        setError(data.error ?? t("save_error"));
         setPhase("confirm");
         return;
       }
@@ -168,7 +168,7 @@ export default function VoiceAddPage() {
       setPhase("saved");
       setTimeout(() => router.push("/list"), 1500);
     } catch (error) {
-      setError(getErrorMessage(error, SAVE_ERROR_MESSAGE));
+      setError(getErrorMessage(error, t("save_error")));
       setPhase("confirm");
     }
   }
@@ -179,8 +179,8 @@ export default function VoiceAddPage() {
         <div className="flex h-24 w-24 items-center justify-center rounded-full bg-hijau text-white shadow-lg">
           <Check className="h-12 w-12" aria-hidden="true" />
         </div>
-        <p className="text-3xl font-bold text-teks">Berjaya disimpan!</p>
-        <p className="text-xl text-teks/70">Menuju ke senarai bil...</p>
+        <p className="text-3xl font-bold text-teks">{t("saved_success")}</p>
+        <p className="text-xl text-teks/70">{t("going_to_list")}</p>
       </div>
     );
   }
@@ -188,11 +188,11 @@ export default function VoiceAddPage() {
   if ((phase === "confirm" || phase === "saving") && draft) {
     return (
       <div className="flex flex-col gap-8 py-2 pb-8">
-        <h1 className="text-3xl font-bold text-teks">Ringkasan Peringatan</h1>
+        <h1 className="text-3xl font-bold text-teks">{t("reminder_summary")}</h1>
 
         {transcript && (
           <div className="rounded-3xl bg-biru-lembut p-6">
-            <p className="text-lg font-semibold text-biru">Anda cakap</p>
+            <p className="text-lg font-semibold text-biru">{t("you_said")}</p>
             <p className="mt-2 text-xl font-medium text-teks">
               &quot;{transcript}&quot;
             </p>
@@ -200,22 +200,22 @@ export default function VoiceAddPage() {
         )}
 
         <div className="space-y-4">
-          <InfoCard label="Tajuk" value={draft.title} />
+          <InfoCard label={t("title")} value={draft.title} />
           <InfoCard
-            label="Kategori"
-            value={CATEGORY_LABELS[draft.category] ?? draft.category}
+            label={t("category")}
+            value={categoryLabel(draft.category, lang)}
           />
           <InfoCard
-            label="Jumlah"
+            label={t("amount")}
             value={
               draft.amount !== null ? `RM${draft.amount.toFixed(2)}` : null
             }
           />
           <InfoCard
-            label="Tarikh akhir"
-            value={draft.due_date ? formatMalayDate(draft.due_date) : null}
+            label={t("due_date")}
+            value={draft.due_date ? formatMalayDate(draft.due_date, lang) : null}
           />
-          <InfoCard label="Kitaran" value={draft.recurrence} />
+          <InfoCard label={t("recurrence")} value={draft.recurrence} />
         </div>
 
         {editing && editDraft ? (
@@ -228,7 +228,7 @@ export default function VoiceAddPage() {
                 htmlFor="edit-title"
                 className="block text-lg font-semibold text-teks"
               >
-                Tajuk
+                {t("title")}
               </label>
               <input
                 id="edit-title"
@@ -246,7 +246,7 @@ export default function VoiceAddPage() {
                 htmlFor="edit-category"
                 className="block text-lg font-semibold text-teks"
               >
-                Kategori
+                {t("category")}
               </label>
               <select
                 id="edit-category"
@@ -261,7 +261,7 @@ export default function VoiceAddPage() {
               >
                 {ITEM_CATEGORIES.map((category) => (
                   <option key={category} value={category}>
-                    {CATEGORY_LABELS[category]}
+                    {categoryLabel(category, lang)}
                   </option>
                 ))}
               </select>
@@ -272,7 +272,7 @@ export default function VoiceAddPage() {
                 htmlFor="edit-jumlah"
                 className="block text-lg font-semibold text-teks"
               >
-                Jumlah (RM)
+                {t("amount_rm")}
               </label>
               <input
                 id="edit-jumlah"
@@ -292,7 +292,7 @@ export default function VoiceAddPage() {
                 htmlFor="edit-tarikh"
                 className="block text-lg font-semibold text-teks"
               >
-                Tarikh akhir
+                {t("due_date")}
               </label>
               <input
                 id="edit-tarikh"
@@ -313,7 +313,7 @@ export default function VoiceAddPage() {
                 htmlFor="edit-kitaran"
                 className="block text-lg font-semibold text-teks"
               >
-                Kitaran
+                {t("recurrence")}
               </label>
               <input
                 id="edit-kitaran"
@@ -328,7 +328,7 @@ export default function VoiceAddPage() {
 
             <div className="space-y-4">
               <Button type="submit" variant="success" size="lg">
-                💾 Simpan Pembetulan
+                💾 {t("save_correction")}
               </Button>
               <Button
                 type="button"
@@ -354,17 +354,17 @@ export default function VoiceAddPage() {
                     className="h-7 w-7 animate-spin"
                     aria-hidden="true"
                   />
-                  Menyimpan...
+                  {t("saving")}
                 </>
               ) : (
-                "💾 Simpan"
+                `💾 ${t("save")}`
               )}
             </Button>
             <Button variant="soft" size="lg" onClick={startEditing}>
-              ✏️ Salah? Betulkan
+              {t("wrong_fix")}
             </Button>
             <Button variant="soft" size="lg" onClick={startListening}>
-              🔁 Cuba lagi
+              {t("try_again")}
             </Button>
           </div>
         )}
@@ -380,7 +380,7 @@ export default function VoiceAddPage() {
             href="/"
             className="inline-block rounded-2xl px-6 py-3 text-xl font-semibold text-utama underline-offset-4 hover:underline"
           >
-            Kembali ke skrin utama
+            {t("back_home")}
           </Link>
         </div>
       </div>
@@ -389,10 +389,10 @@ export default function VoiceAddPage() {
 
   return (
     <div className="flex flex-1 flex-col gap-8 py-4 pb-8">
-      <h1 className="text-3xl font-bold text-teks">Tambah secara suara</h1>
+      <h1 className="text-3xl font-bold text-teks">{t("voice_add")}</h1>
 
       <div className="space-y-3 rounded-3xl bg-biru-lembut p-6 text-center">
-        <p className="text-xl font-semibold text-teks">Contoh:</p>
+        <p className="text-xl font-semibold text-teks">{t("example")}</p>
         <p className="text-2xl font-bold text-biru">
           &quot;Duit kutu 200 setiap 5 haribulan&quot;
         </p>
@@ -414,18 +414,18 @@ export default function VoiceAddPage() {
               <Mic className="h-7 w-7" aria-hidden="true" />
             </span>
             <p className="text-2xl font-bold text-utama">
-              Sedang mendengar...
+              {t("listening")}
             </p>
           </div>
           <Button variant="soft" size="lg" onClick={stopListening}>
             <Square className="h-7 w-7 fill-current" aria-hidden="true" />
-            ⏹️ Berhenti
+            {t("stop")}
           </Button>
         </div>
       ) : phase === "analyzing" ? (
         <div className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-biru-lembut px-6">
           <Loader2 className="h-8 w-8 animate-spin text-utama" aria-hidden="true" />
-          <p className="text-2xl font-bold text-utama">Sedang memproses...</p>
+          <p className="text-2xl font-bold text-utama">{t("processing")}</p>
         </div>
       ) : (
         <button
@@ -434,7 +434,7 @@ export default function VoiceAddPage() {
           className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-utama px-6 text-2xl font-bold text-white shadow-lg shadow-utama/30 transition-colors hover:bg-utama/90 active:scale-[0.98]"
         >
           <Mic className="h-10 w-10" aria-hidden="true" />
-          Tekan untuk cakap
+          {t("tap_to_speak")}
         </button>
       )}
 
@@ -444,7 +444,7 @@ export default function VoiceAddPage() {
             href="/"
             className="inline-block rounded-2xl px-6 py-3 text-xl font-semibold text-utama underline-offset-4 hover:underline"
           >
-            Kembali ke skrin utama
+            {t("back_home")}
           </Link>
         </div>
       )}

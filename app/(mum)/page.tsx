@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Camera, Loader2 } from "lucide-react";
 import InstallPrompt from "@/components/mum/InstallPrompt";
 import Onboarding from "@/components/mum/Onboarding";
+import { useLanguage } from "@/lib/i18n";
 import { saveTempResult } from "@/lib/temp-results";
 import { formatMalayDate } from "@/lib/utils/dates";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -19,10 +20,9 @@ type MumTelegramStatus = {
   link: string | null;
 };
 
-const FALLBACK_ERROR = "Tidak dapat baca surat ini. Sila cuba gambar yang lebih jelas.";
-
 export default function MumHomePage() {
   const router = useRouter();
+  const { lang, t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +70,7 @@ export default function MumHomePage() {
       const preview = await fileToPreviewDataUrl(file);
       const formData = new FormData();
       formData.append("image", file);
+      formData.append("language", lang);
 
       const res = await fetch("/api/analyze", {
         method: "POST",
@@ -78,14 +79,14 @@ export default function MumHomePage() {
       const data = (await res.json()) as AnalyzeResponse;
 
       if (!res.ok || "error" in data) {
-        setError("error" in data ? data.error : FALLBACK_ERROR);
+        setError("error" in data ? data.error : t("analyze_error"));
         return;
       }
 
       const tempId = saveTempResult(preview, data);
       router.push(`/result?id=${tempId}`);
     } catch (error) {
-      setError(getErrorMessage(error, FALLBACK_ERROR));
+      setError(getErrorMessage(error, t("analyze_error")));
     } finally {
       setAnalyzing(false);
       event.target.value = "";
@@ -96,7 +97,7 @@ export default function MumHomePage() {
     nextItem?.amount !== null && nextItem?.amount !== undefined
       ? `RM${nextItem.amount.toFixed(2)}`
       : null,
-    nextItem?.due_date ? formatMalayDate(nextItem.due_date) : null,
+    nextItem?.due_date ? formatMalayDate(nextItem.due_date, lang) : null,
   ].filter((part): part is string => part !== null);
 
   return (
@@ -105,11 +106,9 @@ export default function MumHomePage() {
 
       <div className="space-y-3 text-center">
         <h1 className="text-4xl font-bold tracking-tight text-teks sm:text-5xl">
-          Ingat-Ingat
+          {t("app_name")}
         </h1>
-        <p className="text-xl text-teks/70 sm:text-2xl">
-          Ingat-ingat lupa? Selesai.
-        </p>
+        <p className="text-xl text-teks/70 sm:text-2xl">{t("tagline")}</p>
       </div>
 
       <input
@@ -126,7 +125,7 @@ export default function MumHomePage() {
         {analyzing ? (
           <div className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-lembut text-2xl font-bold text-hijau">
             <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
-            Sedang membaca surat...
+            {t("reading_letter")}
           </div>
         ) : (
           <button
@@ -135,7 +134,7 @@ export default function MumHomePage() {
             className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau px-6 text-2xl font-bold text-white shadow-lg shadow-hijau/30 transition-colors hover:bg-hijau/90 active:scale-[0.98]"
           >
             <Camera className="h-10 w-10" aria-hidden="true" />
-            Ambil Gambar
+            {t("take_photo")}
           </button>
         )}
 
@@ -143,7 +142,7 @@ export default function MumHomePage() {
           href="/voice-add"
           className="flex min-h-16 w-full items-center justify-center gap-3 rounded-3xl bg-utama px-6 text-xl font-bold text-white shadow-md shadow-utama/30 transition-colors hover:bg-utama/90 active:scale-[0.98]"
         >
-          🎤 Tambah secara suara
+          🎤 {t("voice_add")}
         </Link>
 
         {error && (
@@ -157,7 +156,7 @@ export default function MumHomePage() {
 
       {nextItem && (
         <div className="space-y-2 rounded-3xl bg-biru-lembut p-6">
-          <p className="text-lg font-semibold text-biru">Bil seterusnya</p>
+          <p className="text-lg font-semibold text-biru">{t("next_bill")}</p>
           <p className="text-2xl font-bold text-teks">{nextItem.title}</p>
           {nextItemDetails.length > 0 && (
             <p className="text-xl text-teks/80">
@@ -172,7 +171,7 @@ export default function MumHomePage() {
           href="/list"
           className="inline-block rounded-2xl px-6 py-4 text-xl font-semibold text-utama underline-offset-4 hover:underline"
         >
-          Lihat senarai bil
+          {t("view_bills")}
         </Link>
 
         {makTelegram !== null && !makTelegram.connected && (
@@ -185,10 +184,10 @@ export default function MumHomePage() {
                   rel="noopener noreferrer"
                   className="inline-block rounded-2xl bg-utama px-6 py-3 text-base font-bold text-white shadow-md transition-colors hover:bg-biru"
                 >
-                  Buka Telegram
+                  {t("open_telegram")}
                 </a>
                 <p className="text-sm text-teks/70">
-                  Tekan link ini untuk buka Telegram, kemudian tekan Start.
+                  {t("open_telegram_instruction")}
                 </p>
               </>
             ) : (
@@ -197,7 +196,7 @@ export default function MumHomePage() {
                 onClick={() => setShowMakLink(true)}
                 className="text-sm font-semibold text-teks/60 underline-offset-4 hover:text-utama hover:underline"
               >
-                Sambung Telegram untuk Mak
+                {t("connect_telegram_mak")}
               </button>
             )}
           </div>

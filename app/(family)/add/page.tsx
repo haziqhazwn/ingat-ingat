@@ -3,13 +3,13 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Check, Loader2 } from "lucide-react";
-import { CATEGORY_LABELS, ITEM_CATEGORIES } from "@/lib/items";
+import { categoryLabel, ITEM_CATEGORIES } from "@/lib/items";
+import { useLanguage } from "@/lib/i18n";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type { ItemCategory } from "@/lib/supabase/types";
 
-const SAVE_ERROR_MESSAGE = "Tidak dapat menyimpan. Sila cuba lagi.";
-
 export default function FamilyAddPage() {
+  const { lang, t } = useLanguage();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<ItemCategory>("bil_utiliti");
   const [amount, setAmount] = useState("");
@@ -40,14 +40,14 @@ export default function FamilyAddPage() {
       const data = (await res.json()) as { item?: unknown; error?: string };
 
       if (!res.ok || !data.item) {
-        setError(data.error ?? SAVE_ERROR_MESSAGE);
+        setError(data.error ?? t("save_error"));
         return;
       }
 
       setSaved(true);
       setTimeout(() => window.location.assign("/dashboard"), 1200);
     } catch (error) {
-      setError(getErrorMessage(error, SAVE_ERROR_MESSAGE));
+      setError(getErrorMessage(error, t("save_error")));
     } finally {
       setBusy(false);
     }
@@ -59,15 +59,15 @@ export default function FamilyAddPage() {
         <div className="flex h-20 w-20 items-center justify-center rounded-full bg-hijau text-white shadow-lg">
           <Check className="h-10 w-10" aria-hidden="true" />
         </div>
-        <p className="text-2xl font-bold text-teks">Berjaya disimpan!</p>
+        <p className="text-2xl font-bold text-teks">{t("saved_success")}</p>
         <p className="text-base text-teks/70">
-          Menuju ke papan pemantau...
+          {t("going_to_dashboard")}
         </p>
         <a
           href="/dashboard"
           className="mt-2 flex h-12 w-full max-w-xs items-center justify-center rounded-2xl bg-utama text-base font-bold text-white shadow-md transition-colors hover:bg-biru"
         >
-          Pergi ke papan pemantau
+          {t("go_to_dashboard")}
         </a>
       </div>
     );
@@ -76,12 +76,12 @@ export default function FamilyAddPage() {
   return (
     <div className="flex flex-col gap-6 py-2 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-teks">Tambah Bil</h1>
+        <h1 className="text-2xl font-bold text-teks">{t("add_bill_title")}</h1>
         <Link
           href="/dashboard"
           className="text-sm font-semibold text-utama underline-offset-4 hover:underline"
         >
-          &larr; Kembali ke papan pemantau
+          &larr; {t("back_to_dashboard")}
         </Link>
       </div>
 
@@ -94,14 +94,14 @@ export default function FamilyAddPage() {
             htmlFor="add-title"
             className="block text-sm font-semibold text-teks"
           >
-            Tajuk
+            {t("title")}
           </label>
           <input
             id="add-title"
             type="text"
             value={title}
             onChange={(event) => setTitle(event.target.value)}
-            placeholder="cth: Bil TNB Disember"
+            placeholder={t("item_title_placeholder")}
             className="h-12 w-full rounded-2xl border-2 border-biru/30 px-4 text-base focus:border-utama focus:outline-none"
             required
           />
@@ -112,7 +112,7 @@ export default function FamilyAddPage() {
             htmlFor="add-category"
             className="block text-sm font-semibold text-teks"
           >
-            Kategori
+            {t("category")}
           </label>
           <select
             id="add-category"
@@ -124,7 +124,7 @@ export default function FamilyAddPage() {
           >
             {ITEM_CATEGORIES.map((value) => (
               <option key={value} value={value}>
-                {CATEGORY_LABELS[value]}
+                {categoryLabel(value, lang)}
               </option>
             ))}
           </select>
@@ -136,7 +136,7 @@ export default function FamilyAddPage() {
               htmlFor="add-amount"
               className="block text-sm font-semibold text-teks"
             >
-              Jumlah (RM)
+              {t("amount_rm")}
             </label>
             <input
               id="add-amount"
@@ -145,7 +145,7 @@ export default function FamilyAddPage() {
               inputMode="decimal"
               value={amount}
               onChange={(event) => setAmount(event.target.value)}
-              placeholder="cth: 200"
+              placeholder={t("amount_placeholder")}
               className="h-12 w-full rounded-2xl border-2 border-biru/30 px-4 text-base focus:border-utama focus:outline-none"
             />
           </div>
@@ -155,7 +155,7 @@ export default function FamilyAddPage() {
               htmlFor="add-due"
               className="block text-sm font-semibold text-teks"
             >
-              Tarikh akhir
+              {t("due_date")}
             </label>
             <input
               id="add-due"
@@ -172,18 +172,18 @@ export default function FamilyAddPage() {
             htmlFor="add-recurrence"
             className="block text-sm font-semibold text-teks"
           >
-            Kitaran (pilihan)
+            {t("recurrence_optional")}
           </label>
           <input
             id="add-recurrence"
             type="text"
             value={recurrence}
             onChange={(event) => setRecurrence(event.target.value)}
-            placeholder="cth: setiap_bulan_pada_hari_5"
+            placeholder={t("recurrence_placeholder")}
             className="h-12 w-full rounded-2xl border-2 border-biru/30 px-4 text-base focus:border-utama focus:outline-none"
           />
           <p className="text-xs text-teks/60">
-            Kosongkan untuk bil sekali sahaja.
+            {t("recurrence_hint")}
           </p>
         </div>
 
@@ -199,7 +199,7 @@ export default function FamilyAddPage() {
           className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-hijau text-base font-bold text-white shadow-md transition-colors hover:bg-hijau/90 disabled:opacity-60"
         >
           {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
-          Simpan
+          {t("save")}
         </button>
       </form>
     </div>

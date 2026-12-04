@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Download, Info } from "lucide-react";
+import { useLanguage } from "@/lib/i18n";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
@@ -25,6 +26,7 @@ function isIOS(): boolean {
 }
 
 export default function InstallPrompt() {
+  const { t } = useLanguage();
   const [showButton, setShowButton] = useState(false);
   const [showIosHint, setShowIosHint] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -88,7 +90,7 @@ export default function InstallPrompt() {
         className="flex min-h-16 w-full items-center justify-center gap-3 rounded-3xl bg-biru-lembut px-6 text-lg font-bold text-utama ring-1 ring-biru/20 transition-colors hover:bg-biru/20 active:scale-[0.98] disabled:opacity-60"
       >
         <Download className="h-6 w-6" aria-hidden="true" />
-        Muat turun aplikasi
+        {t("download_app")}
       </button>
     );
   }
@@ -97,10 +99,7 @@ export default function InstallPrompt() {
     return (
       <p className="flex items-start gap-3 rounded-2xl bg-biru-lembut px-5 py-4 text-base text-teks/80">
         <Info className="mt-0.5 h-5 w-5 shrink-0 text-utama" aria-hidden="true" />
-        <span>
-          Buka dalam Safari, kemudian tekan ikon kongsi dan pilih{" "}
-          &quot;Add to Home Screen&quot;.
-        </span>
+        <span>{t("ios_install_hint")}</span>
       </p>
     );
   }
