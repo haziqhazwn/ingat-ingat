@@ -104,6 +104,14 @@ To verify: deploy to Vercel, open the site on Android Chrome, tap
 "Add to Home Screen" (or the Pasang banner), and confirm the app opens
 standalone with the icon.
 
+## Testing on a phone through ngrok
+
+Next.js dev blocks cross-origin requests by default, so a tunnel like
+`ngrok http 3000` serves pages with broken JavaScript (buttons appear but do
+nothing). `next.config.ts` lists `allowedDevOrigins` for the common ngrok
+hostnames (`*.ngrok-free.dev`, `*.ngrok.app`, `*.ngrok.io`). If your tunnel
+uses a different domain, add it there and restart `npm run dev`.
+
 ## Telegram webhook setup
 
 After deploying, register the webhook once:
