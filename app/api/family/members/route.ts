@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { hasFamilyAccess } from "@/lib/family-session";
 import { generateLinkCode } from "@/lib/telegram/bot";
 
@@ -18,7 +18,9 @@ export async function GET() {
     );
   }
 
-  const supabase = createAdminClient();
+  const admin = getAdminClient();
+  if (admin.error) return admin.error;
+  const supabase = admin.client;
   const { data, error } = await supabase
     .from("family_members")
     .select("id, name, role, telegram_chat_id, link_code")
@@ -70,7 +72,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = createAdminClient();
+  const admin = getAdminClient();
+  if (admin.error) return admin.error;
+  const supabase = admin.client;
 
   if (body.role === "mum") {
     const { data: existingMum } = await supabase

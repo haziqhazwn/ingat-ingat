@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { hasFamilyAccess } from "@/lib/family-session";
 import { sendTelegramMessage } from "@/lib/telegram/bot";
 import { daysUntil, formatMalayDate } from "@/lib/utils/dates";
@@ -31,7 +31,9 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = createAdminClient();
+  const admin = getAdminClient();
+  if (admin.error) return admin.error;
+  const supabase = admin.client;
 
   const { data: item } = await supabase
     .from("items")

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { hasFamilyAccess } from "@/lib/family-session";
 
 export async function GET() {
@@ -10,7 +10,9 @@ export async function GET() {
     );
   }
 
-  const supabase = createAdminClient();
+  const admin = getAdminClient();
+  if (admin.error) return admin.error;
+  const supabase = admin.client;
 
   const [
     { data: members, error: membersError },

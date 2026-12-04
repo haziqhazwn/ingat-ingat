@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminClient } from "@/lib/supabase/admin";
 
 export async function DELETE(
   _request: Request,
@@ -7,7 +7,9 @@ export async function DELETE(
 ) {
   const { id } = await params;
 
-  const supabase = createAdminClient();
+  const admin = getAdminClient();
+  if (admin.error) return admin.error;
+  const supabase = admin.client;
 
   const { data: item } = await supabase
     .from("items")

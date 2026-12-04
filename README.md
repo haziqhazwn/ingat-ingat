@@ -120,23 +120,43 @@ it, the dev server blocks the tunnelled JS and buttons appear dead. See the
    Supabase storage
 2. **Import into Vercel** — `vercel.json` schedules the reminder cron at
    8am/6pm Malaysia time (00:00/10:00 UTC)
-3. **Set every env var** from the table above in Vercel project settings
-   (especially `CRON_SECRET`, `FAMILY_ACCESS_CODE`, and the Supabase keys)
+3. **Set every env var** from `.env.production.example` in Vercel project
+   settings. In particular set `CRON_SECRET` — Vercel Cron then automatically
+   sends it as the `Authorization: Bearer` header on every cron request, and
+   `/api/reminders/run` rejects anything without it (the family cookie also
+   works for manual triggers). Never put the secret inside `vercel.json`,
+   which is committed to the repo.
 4. **Apply the migration** to the production Supabase project
-5. **Register the Telegram webhook**:
-
-   ```bash
-   curl -F "url=https://<your-domain>/api/telegram/webhook" \
-     -F "secret_token=<TELEGRAM_WEBHOOK_SECRET>" \
-     https://api.telegram.org/bot<TELEGRAM_BOT_TOKEN>/setWebhook
-   ```
-
+5. **Register the Telegram webhook** (see below)
 6. **Connect family members** — log in, open Sambung Telegram, add members,
    and have everyone (including Mak) start the bot from the QR deep link
 7. **Smoke test** — take a photo, save the item, tap "Hantar peringatan
    sekarang" on the dashboard, and confirm the Telegram message arrives
 8. **Install the PWA** — open the site on Android Chrome and "Add to Home
    screen"
+
+## Telegram webhook management
+
+After deploying (or whenever the domain changes), point the bot at the new
+deployment. Replace `<DOMAIN>`, `<TOKEN>` and `<SECRET>` with your values:
+
+```bash
+# Set the webhook
+curl -F "url=https://<DOMAIN>/api/telegram/webhook" \
+  -F "secret_token=<TELEGRAM_WEBHOOK_SECRET>" \
+  https://api.telegram.org/bot<TOKEN>/setWebhook
+
+# Verify it is registered and see recent delivery errors
+curl https://api.telegram.org/bot<TOKEN>/getWebhookInfo
+
+# Remove it (e.g. when switching back to local development)
+curl -F "url=" https://api.telegram.org/bot<TOKEN>/setWebhook
+```
+
+The webhook verifies the `x-telegram-bot-api-secret-token` header when
+`TELEGRAM_WEBHOOK_SECRET` is set. Keep the local and production webhooks
+pointed at only one deployment at a time — registering a new URL replaces
+the old one automatically.
 
 ## Key routes
 

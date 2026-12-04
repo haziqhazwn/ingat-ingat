@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { isItemStatus, parseItemUpdates, uploadLetterPhoto } from "@/lib/items-server";
 import type { Database } from "@/lib/supabase/types";
 
@@ -12,7 +12,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Status tidak sah." }, { status: 400 });
   }
 
-  const supabase = createAdminClient();
+  const admin = getAdminClient();
+  if (admin.error) return admin.error;
+  const supabase = admin.client;
   let query = supabase.from("items").select("*");
   if (status) {
     query = query.eq("status", status);
@@ -76,7 +78,9 @@ export async function POST(request: Request) {
     }
   }
 
-  const supabase = createAdminClient();
+  const admin = getAdminClient();
+  if (admin.error) return admin.error;
+  const supabase = admin.client;
 
   if (typeof body === "object" && body !== null) {
     const raw = body as Record<string, unknown>;
@@ -138,7 +142,9 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: parseError }, { status: 400 });
   }
 
-  const supabase = createAdminClient();
+  const admin = getAdminClient();
+  if (admin.error) return admin.error;
+  const supabase = admin.client;
   const { data, error } = await supabase
     .from("items")
     .update({ ...updates, updated_at: new Date().toISOString() })

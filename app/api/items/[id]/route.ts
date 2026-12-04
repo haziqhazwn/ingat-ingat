@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { createAdminClient } from "@/lib/supabase/admin";
+import { getAdminClient } from "@/lib/supabase/admin";
 import { parseItemUpdates } from "@/lib/items-server";
 
 export async function GET(
@@ -8,7 +8,9 @@ export async function GET(
 ) {
   const { id } = await params;
 
-  const supabase = createAdminClient();
+  const admin = getAdminClient();
+  if (admin.error) return admin.error;
+  const supabase = admin.client;
   const { data, error } = await supabase
     .from("items")
     .select("*")
@@ -51,7 +53,9 @@ export async function PATCH(
     return NextResponse.json({ error: parseError }, { status: 400 });
   }
 
-  const supabase = createAdminClient();
+  const admin = getAdminClient();
+  if (admin.error) return admin.error;
+  const supabase = admin.client;
   const { data, error } = await supabase
     .from("items")
     .update({ ...updates, updated_at: new Date().toISOString() })
@@ -75,7 +79,9 @@ export async function DELETE(
 ) {
   const { id } = await params;
 
-  const supabase = createAdminClient();
+  const admin = getAdminClient();
+  if (admin.error) return admin.error;
+  const supabase = admin.client;
   const { data, error } = await supabase
     .from("items")
     .delete()
