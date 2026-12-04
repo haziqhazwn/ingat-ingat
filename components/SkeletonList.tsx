@@ -31,7 +31,7 @@ export default function SkeletonList({
       {Array.from({ length: rows }).map((_, index) => (
         <div
           key={index}
-          className="animate-pulse space-y-3 bg-white ring-1 ring-biru/15 p-6 rounded-3xl"
+          className="animate-pulse space-y-3 rounded-2xl border-2 border-biru/30 bg-white p-6 shadow-sm"
         >
           <div className="h-6 w-2/3 rounded-full bg-biru/10" />
           <div className="h-8 w-1/3 rounded-full bg-biru/10" />
@@ -42,7 +42,7 @@ export default function SkeletonList({
           {buttonPlaceholder && (
             <>
               <div className="h-11 w-28 rounded-xl bg-biru/10" />
-              <div className="h-20 w-full rounded-2xl bg-hijau/10" />
+              <div className="h-20 w-full rounded-xl bg-hijau/10" />
             </>
           )}
         </div>

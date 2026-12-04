@@ -227,12 +227,12 @@ export default function ListPage() {
                     return (
                       <li
                         key={item.id}
-                        className={`rounded-3xl p-6 ring-1 ${
+                        className={`rounded-2xl border-2 p-6 shadow-sm ${
                           isPaid
-                            ? "bg-hijau-lembut/60 ring-hijau/20 opacity-80"
+                            ? "border-hijau/30 bg-hijau-lembut/60 opacity-80"
                             : isLewat
-                              ? "bg-red-50 ring-red-200"
-                              : "bg-white ring-biru/15"
+                              ? "border-red-300 bg-red-50"
+                              : "border-biru/30 bg-white"
                         }`}
                       >
                         <div className="flex items-start gap-4">
@@ -299,10 +299,10 @@ export default function ListPage() {
                               speech.speak(buildItemSpeechText(item), item.id);
                             }
                           }}
-                          className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl px-4 text-base font-bold transition-colors focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 ${
+                          className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border-2 px-4 text-base font-bold transition-colors focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 ${
                             isSpeakingThis
-                              ? "bg-utama text-white shadow-md"
-                              : "bg-white text-utama ring-1 ring-utama/30 hover:bg-biru-lembut"
+                              ? "border-utama bg-utama text-white shadow-md"
+                              : "border-slate-300 bg-white text-utama hover:bg-biru-lembut"
                           }`}
                         >
                           {isSpeakingThis && speech.state === "loading" ? (
@@ -330,7 +330,7 @@ export default function ListPage() {
                             type="button"
                             onClick={() => markAsPaid(item)}
                             disabled={markingId === item.id}
-                            className="mt-3 flex min-h-20 w-full items-center justify-center gap-3 rounded-2xl bg-hijau-tua px-6 text-2xl font-bold text-white shadow-md transition-colors hover:bg-hijau-tua/90 active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 disabled:opacity-60"
+                            className="mt-3 flex min-h-20 w-full items-center justify-center gap-3 rounded-xl border-2 border-hijau-tua bg-hijau-tua px-6 text-2xl font-bold text-white shadow-md transition-colors hover:bg-hijau-tua/90 active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 disabled:opacity-60"
                           >
                             {markingId === item.id ? (
                               <>
