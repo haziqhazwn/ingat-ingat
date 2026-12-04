@@ -65,6 +65,7 @@ export default function FamilyDashboardPage() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [me, setMe] = useState<SessionMember | null>(null);
   const [showTelegramLink, setShowTelegramLink] = useState(false);
+  const [showReconnectLink, setShowReconnectLink] = useState(false);
   const [checkingTelegram, setCheckingTelegram] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
@@ -482,10 +483,49 @@ export default function FamilyDashboardPage() {
       {me && (
         <div className="rounded-3xl bg-white p-5 ring-1 ring-biru/10">
           {me.telegram_chat_id !== null ? (
-            <p className="flex items-center gap-2 text-base font-semibold text-hijau">
-              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-              Telegram disambungkan ✓
-            </p>
+            <div className="space-y-2">
+              <p className="flex items-center gap-2 text-base font-semibold text-hijau">
+                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                Telegram disambungkan ✓
+              </p>
+              {showReconnectLink ? (
+                <div className="space-y-3 pt-1">
+                  <a
+                    href={`https://t.me/${summary?.botUsername ?? ""}?start=${me.link_code}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-biru-lembut px-4 text-sm font-bold text-utama transition-colors hover:bg-biru/20"
+                  >
+                    <Link2 className="h-4 w-4" aria-hidden="true" />
+                    Buka Telegram
+                  </a>
+                  <p className="text-sm text-teks/70">
+                    Tekan link ini untuk buka Telegram dan sambung semula.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={checkTelegramConnection}
+                    disabled={checkingTelegram}
+                    className="flex h-10 items-center gap-2 rounded-xl bg-biru-lembut px-4 text-sm font-bold text-utama disabled:opacity-60"
+                  >
+                    {checkingTelegram ? (
+                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                    )}
+                    Semak sambungan
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setShowReconnectLink(true)}
+                  className="text-sm font-semibold text-teks/60 underline-offset-4 hover:text-utama hover:underline"
+                >
+                  Sambung semula
+                </button>
+              )}
+            </div>
           ) : showTelegramLink ? (
             <div className="space-y-3">
               <a
