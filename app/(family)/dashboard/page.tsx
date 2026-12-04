@@ -140,6 +140,8 @@ export default function FamilyDashboardPage() {
       if (member) {
         setMe(member);
         if (member.telegram_chat_id !== null) {
+          setShowTelegramLink(false);
+          setShowReconnectLink(false);
           showToast("Telegram sudah disambungkan ✓", "success");
         } else {
           showToast("Telegram belum disambungkan.", "error");
