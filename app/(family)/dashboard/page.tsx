@@ -9,7 +9,7 @@ import { useToast } from "@/components/Toast";
 import { MEMBER_ID_STORAGE_KEY, type SessionMember } from "@/lib/member-session";
 import { categoryLabel, isItemCategory, ITEM_CATEGORIES } from "@/lib/items";
 import { useLanguage } from "@/lib/i18n";
-import { daysUntil, formatMalayDate, isOverdue } from "@/lib/utils/dates";
+import { daysUntil, formatMalayDateShort, isOverdue } from "@/lib/utils/dates";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type { Item, ItemCategory, ItemStatus } from "@/lib/supabase/types";
 
@@ -63,12 +63,16 @@ type EditDraft = {
   status: ItemStatus;
 };
 
+type DeleteConfirm = {
+  kind: "item" | "photo";
+  item: Item;
+};
+
 export default function FamilyDashboardPage() {
   const [summary, setSummary] = useState<FamilySummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [refreshing, setRefreshing] = useState(false);
   const [me, setMe] = useState<SessionMember | null>(null);
-  const [showTelegramLink, setShowTelegramLink] = useState(false);
-  const [showReconnectLink, setShowReconnectLink] = useState(false);
   const [checkingTelegram, setCheckingTelegram] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
@@ -79,6 +83,9 @@ export default function FamilyDashboardPage() {
     item: Item;
     warning: string | null;
   } | null>(null);
+  const [deleteConfirm, setDeleteConfirm] = useState<DeleteConfirm | null>(
+    null
+  );
   const { t } = useLanguage();
   const { showToast } = useToast();
 
@@ -144,8 +151,6 @@ export default function FamilyDashboardPage() {
       if (member) {
         setMe(member);
         if (member.telegram_chat_id !== null) {
-          setShowTelegramLink(false);
-          setShowReconnectLink(false);
           showToast(t("telegram_connected_toast"), "success");
         } else {
           showToast(t("telegram_not_connected_toast"), "error");
@@ -156,12 +161,56 @@ export default function FamilyDashboardPage() {
     }
   }
 
+  async function reload() {
+    setRefreshing(true);
+    try {
+      const result = await fetchFamilySummary();
+      if (result.summary) {
+        setSummary(result.summary);
+        setLoadError(null);
+      } else {
+        setLoadError(result.error ?? t("load_error"));
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  }
+
   const mumName = useMemo(() => {
     const mum = summary?.members.find(
       (member) => member.role.toLowerCase() === "mum"
     );
     return mum?.name ?? "Mak";
   }, [summary]);
+
+  const stats = useMemo(() => {
+    const unpaid = (summary?.items ?? []).filter(
+      (item) => item.status !== "sudah_bayar"
+    );
+    const overdueCount = unpaid.filter(
+      (item) =>
+        item.status === "lewat" ||
+        (item.due_date !== null && isOverdue(item.due_date))
+    ).length;
+    const outstanding = unpaid.reduce(
+      (total, item) => total + (item.amount ?? 0),
+      0
+    );
+    const dated = unpaid
+      .filter(
+        (item) => item.due_date !== null && daysUntil(item.due_date) >= 0
+      )
+      .sort((a, b) =>
+        (a.due_date ?? "").localeCompare(b.due_date ?? "")
+      );
+    let nextDueValue: string | null = null;
+    if (dated.length > 0 && dated[0].due_date !== null) {
+      const days = daysUntil(dated[0].due_date);
+      nextDueValue =
+        days === 0 ? t("today") : t("days_left", { days });
+    }
+    return { hasUnpaid: unpaid.length > 0, overdueCount, outstanding, nextDueValue };
+  }, [summary, t]);
 
   const sections = useMemo<ItemSection[]>(() => {
     const items = summary?.items ?? [];
@@ -185,7 +234,7 @@ export default function FamilyDashboardPage() {
           )
           .sort(byDueDate),
         headerClass: "text-red-700",
-        cardClass: "bg-red-50 ring-red-200",
+        cardClass: "border-red-300 bg-red-50",
       },
       {
         key: "akan",
@@ -198,7 +247,7 @@ export default function FamilyDashboardPage() {
           })
           .sort(byDueDate),
         headerClass: "text-amber-700",
-        cardClass: "bg-amber-50 ring-amber-200",
+        cardClass: "border-amber-300 bg-amber-50",
       },
       {
         key: "kemudian",
@@ -209,8 +258,8 @@ export default function FamilyDashboardPage() {
               item.due_date === null || daysUntil(item.due_date) > 7
           )
           .sort(byDueDate),
-        headerClass: "text-teks/60",
-        cardClass: "bg-white ring-biru/10",
+        headerClass: "text-teks/70",
+        cardClass: "border-biru/30 bg-white",
       },
       {
         key: "sudah",
@@ -224,13 +273,13 @@ export default function FamilyDashboardPage() {
           .sort(
             (a, b) => (b.updated_at ?? "").localeCompare(a.updated_at ?? "")
           ),
-        headerClass: "text-hijau",
-        cardClass: "bg-hijau-lembut/60 ring-hijau/20",
+        headerClass: "text-hijau-tua",
+        cardClass: "border-hijau/30 bg-hijau-lembut/60",
       },
     ];
 
     return sections.filter((section) => section.items.length > 0);
-  }, [summary]);
+  }, [summary, t]);
 
   function startEditing(item: Item) {
     setEditDraft({
@@ -296,7 +345,6 @@ export default function FamilyDashboardPage() {
   }
 
   async function deleteItem(item: Item) {
-    if (!window.confirm(t("confirm_delete", { title: item.title }))) return;
     setBusyItemId(item.id);
 
     try {
@@ -318,11 +366,11 @@ export default function FamilyDashboardPage() {
       );
     } finally {
       setBusyItemId(null);
+      setDeleteConfirm(null);
     }
   }
 
   async function deletePhoto(item: Item) {
-    if (!window.confirm(t("confirm_delete_photo", { title: item.title }))) return;
     setBusyItemId(item.id);
 
     try {
@@ -353,6 +401,7 @@ export default function FamilyDashboardPage() {
       );
     } finally {
       setBusyItemId(null);
+      setDeleteConfirm(null);
     }
   }
 
@@ -464,12 +513,6 @@ export default function FamilyDashboardPage() {
           <Link href="/add" className="text-utama underline-offset-4 hover:underline">
             {t("add_bill")}
           </Link>
-          <Link
-            href="/connect"
-            className="text-utama underline-offset-4 hover:underline"
-          >
-            {t("connect_telegram")}
-          </Link>
           <button
             type="button"
             onClick={logout}
@@ -478,71 +521,60 @@ export default function FamilyDashboardPage() {
         </nav>
       </div>
 
+      {summary !== null && (
+        <div className="flex flex-wrap items-center gap-2">
+          {stats.hasUnpaid ? (
+            <>
+              {stats.overdueCount > 0 && (
+                <span className="rounded-full bg-red-100 px-4 py-2 text-sm font-bold text-red-700">
+                  {t("summary_overdue", { count: stats.overdueCount })}
+                </span>
+              )}
+              <span className="rounded-full bg-amber-100 px-4 py-2 text-sm font-bold text-amber-800">
+                {t("summary_outstanding", {
+                  amount: stats.outstanding.toFixed(2),
+                })}
+              </span>
+              {stats.nextDueValue && (
+                <span className="rounded-full bg-white px-4 py-2 text-sm font-bold text-teks ring-1 ring-biru/30">
+                  {t("summary_next_due", { value: stats.nextDueValue })}
+                </span>
+              )}
+            </>
+          ) : (
+            <span className="rounded-full bg-hijau-lembut px-4 py-2 text-sm font-bold text-hijau-tua ring-1 ring-hijau/30">
+              {t("all_paid_group")}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={reload}
+            disabled={refreshing}
+            aria-label={t("refresh")}
+            title={t("refresh")}
+            className="ml-auto flex h-11 w-11 items-center justify-center rounded-xl border-2 border-biru/30 bg-white text-biru-tua transition-colors hover:bg-biru-lembut disabled:opacity-60"
+          >
+            <RefreshCw
+              className={`h-5 w-5 ${refreshing ? "animate-spin" : ""}`}
+              aria-hidden="true"
+            />
+          </button>
+        </div>
+      )}
+
       {me && (
-        <div className="rounded-3xl bg-white p-5 ring-1 ring-biru/10">
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-biru/30 bg-white p-4 shadow-sm">
           {me.telegram_chat_id !== null ? (
-            <div className="space-y-2">
-              <p className="flex items-center gap-2 text-base font-semibold text-hijau">
+            <>
+              <p className="flex items-center gap-2 text-sm font-semibold text-hijau-tua">
                 <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
                 {t("telegram_connected")}
-              </p>
-              {showReconnectLink ? (
-                <div className="space-y-3 pt-1">
-                  <a
-                    href={`https://t.me/${summary?.botUsername ?? ""}?start=${me.link_code}`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="flex h-11 items-center justify-center gap-2 rounded-xl bg-biru-lembut px-4 text-sm font-bold text-utama transition-colors hover:bg-biru/20"
-                  >
-                    <Link2 className="h-4 w-4" aria-hidden="true" />
-                    {t("open_telegram")}
-                  </a>
-                  <p className="text-sm text-teks/70">
-                    {t("reconnect_instruction")}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={checkTelegramConnection}
-                    disabled={checkingTelegram}
-                    className="flex h-10 items-center gap-2 rounded-xl bg-biru-lembut px-4 text-sm font-bold text-utama disabled:opacity-60"
-                  >
-                    {checkingTelegram ? (
-                      <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                    )}
-                    {t("check_connection")}
-                  </button>
-                </div>
-              ) : (
-                <button
-                  type="button"
-                  onClick={() => setShowReconnectLink(true)}
-                  className="text-sm font-semibold text-teks/60 underline-offset-4 hover:text-utama hover:underline"
-                >
-                  {t("reconnect")}
-                </button>
-              )}
-            </div>
-          ) : showTelegramLink ? (
-            <div className="space-y-3">
-              <a
-                href={`https://t.me/${summary?.botUsername ?? ""}?start=${me.link_code}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-utama text-base font-bold text-white shadow-md transition-colors hover:bg-biru"
-              >
-                <Link2 className="h-5 w-5" aria-hidden="true" />
-                Buka_TELEGRAM_PLACEHOLDER
-              </a>
-              <p className="text-base text-teks/70">
-                {t("open_telegram_instruction")}
               </p>
               <button
                 type="button"
                 onClick={checkTelegramConnection}
                 disabled={checkingTelegram}
-                className="flex h-11 items-center gap-2 rounded-xl bg-biru-lembut px-4 text-sm font-bold text-utama disabled:opacity-60"
+                className="flex h-10 items-center gap-2 rounded-xl bg-biru-lembut px-4 text-sm font-bold text-biru-tua ring-1 ring-biru/30 transition-colors hover:bg-biru/20 disabled:opacity-60"
               >
                 {checkingTelegram ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -551,54 +583,73 @@ export default function FamilyDashboardPage() {
                 )}
                 {t("check_connection")}
               </button>
-            </div>
+            </>
           ) : (
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <p className="text-base font-semibold text-teks">
+            <>
+              <p className="flex items-center gap-2 text-sm font-semibold text-teks">
+                <Link2 className="h-5 w-5 text-teks/50" aria-hidden="true" />
                 {t("telegram_not_connected")}
               </p>
-              <button
-                type="button"
-                onClick={() => setShowTelegramLink(true)}
-                className="flex h-11 items-center gap-2 rounded-xl bg-utama px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-biru"
+              <Link
+                href="/connect"
+                className="flex h-10 items-center gap-2 rounded-xl bg-biru-tua px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-biru/80"
               >
-                <Link2 className="h-4 w-4" aria-hidden="true" />{t("connect_telegram")}
-              </button>
-            </div>
+                <Link2 className="h-4 w-4" aria-hidden="true" />
+                {t("connect_telegram")}
+              </Link>
+            </>
           )}
         </div>
       )}
 
       {summary === null ? (
         loadError ? (
-          <p className="text-lg text-teks/70">{loadError}</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <p className="text-lg text-teks/70">{loadError}</p>
+            <button
+              type="button"
+              onClick={reload}
+              disabled={refreshing}
+              className="flex h-11 items-center gap-2 rounded-xl border-2 border-biru/30 bg-white px-4 text-sm font-bold text-biru-tua transition-colors hover:bg-biru-lembut disabled:opacity-60"
+            >
+              <RefreshCw
+                className={`h-4 w-4 ${refreshing ? "animate-spin" : ""}`}
+                aria-hidden="true"
+              />
+              {t("refresh")}
+            </button>
+          </div>
         ) : (
           <SkeletonList rows={4} compact />
         )
       ) : sections.length === 0 ? (
-        <div className="rounded-3xl bg-white p-6 text-center ring-1 ring-biru/10">
-          <p className="text-lg font-semibold text-teks">
-            {t("no_bills_to_display")}
-          </p>
-          <Link
-            href="/add"
-            className="mt-2 inline-block text-utama underline-offset-4 hover:underline"
-          >
-            {t("add_bill_first")}
-          </Link>
-        </div>
+        summary.items.length === 0 && (
+          <div className="rounded-2xl border-2 border-biru/30 bg-white p-6 text-center shadow-sm">
+            <p className="text-lg font-semibold text-teks">
+              {t("no_bills_to_display")}
+            </p>
+            <Link
+              href="/add"
+              className="mt-2 inline-block text-utama underline-offset-4 hover:underline"
+            >
+              {t("add_bill_first")}
+            </Link>
+          </div>
+        )
       ) : (
         <div className="space-y-8">
           {sections.map((section) => (
-            <section key={section.key} className="space-y-3">
-              <h2 className={`text-lg font-bold ${section.headerClass}`}>
+            <section key={section.key}>
+              <h2
+                className={`sticky top-16 z-[5] -mx-4 bg-krim px-4 pb-3 pt-2 text-lg font-bold ${section.headerClass}`}
+              >
                 {section.title} ({section.items.length})
               </h2>
               <ul className="space-y-3">
                 {section.items.map((item) => (
                   <li
                     key={item.id}
-                    className={`rounded-2xl p-4 ring-1 ${section.cardClass}`}
+                    className={`rounded-2xl border-2 p-4 shadow-sm ${section.cardClass}`}
                   >
                     <ItemCard
                       item={item}
@@ -611,8 +662,12 @@ export default function FamilyDashboardPage() {
                       onStartEdit={() => startEditing(item)}
                       onCancelEdit={cancelEditing}
                       onSaveEdit={() => saveEdit(item)}
-                      onDelete={() => deleteItem(item)}
-                      onDeletePhoto={() => deletePhoto(item)}
+                      onDelete={() =>
+                        setDeleteConfirm({ kind: "item", item })
+                      }
+                      onDeletePhoto={() =>
+                        setDeleteConfirm({ kind: "photo", item })
+                      }
                       onRemind={() => remind(item)}
                     />
                   </li>
@@ -630,6 +685,37 @@ export default function FamilyDashboardPage() {
           busy={paidBusy}
           onConfirm={confirmMarkPaid}
           onCancel={() => setPaidConfirmItem(null)}
+        />
+      )}
+
+      {deleteConfirm && (
+        <ConfirmDialog
+          title={
+            deleteConfirm.kind === "item"
+              ? t("delete")
+              : t("delete_photo")
+          }
+          message={
+            deleteConfirm.kind === "item"
+              ? t("confirm_delete", { title: deleteConfirm.item.title })
+              : t("confirm_delete_photo", {
+                  title: deleteConfirm.item.title,
+                })
+          }
+          confirmLabel={
+            deleteConfirm.kind === "item"
+              ? t("delete")
+              : t("delete_photo")
+          }
+          busy={busyItemId === deleteConfirm.item.id}
+          onConfirm={() => {
+            if (deleteConfirm.kind === "item") {
+              void deleteItem(deleteConfirm.item);
+            } else {
+              void deletePhoto(deleteConfirm.item);
+            }
+          }}
+          onCancel={() => setDeleteConfirm(null)}
         />
       )}
 
@@ -664,7 +750,7 @@ function PaidConfirmDialog({
       role="dialog"
       aria-modal="true"
       aria-labelledby="paid-confirm-title"
-      onClick={onCancel}
+      onClick={busy ? undefined : onCancel}
     >
       <div
         className="w-full max-w-sm space-y-5 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-biru/10"
@@ -681,7 +767,7 @@ function PaidConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-hijau text-lg font-bold text-white shadow-md transition-colors hover:bg-hijau/90 disabled:opacity-60"
+            className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-hijau-tua text-lg font-bold text-white shadow-md transition-colors hover:bg-hijau-tua/90 disabled:opacity-60"
           >
             {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
             {t("confirm_payment_yes")}
@@ -690,9 +776,65 @@ function PaidConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="h-12 rounded-2xl bg-hijau-lembut text-base font-bold text-teks transition-colors hover:bg-hijau/80 disabled:opacity-60"
+            className="h-12 rounded-2xl border-2 border-biru/30 bg-white text-base font-bold text-teks transition-colors hover:bg-krim disabled:opacity-60"
           >
             {t("confirm_payment_no")}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ConfirmDialog({
+  title,
+  message,
+  confirmLabel,
+  busy,
+  onConfirm,
+  onCancel,
+}: {
+  title: string;
+  message: string;
+  confirmLabel: string;
+  busy: boolean;
+  onConfirm: () => void;
+  onCancel: () => void;
+}) {
+  const { t } = useLanguage();
+  return (
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="confirm-dialog-title"
+      onClick={busy ? undefined : onCancel}
+    >
+      <div
+        className="w-full max-w-sm space-y-5 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-biru/10"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 id="confirm-dialog-title" className="text-xl font-bold text-teks">
+          {title}
+        </h2>
+        <p className="text-lg leading-relaxed text-teks/80">{message}</p>
+        <div className="flex flex-col gap-2">
+          <button
+            type="button"
+            onClick={onConfirm}
+            disabled={busy}
+            className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-red-600 text-lg font-bold text-white shadow-md transition-colors hover:bg-red-500 disabled:opacity-60"
+          >
+            {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+            {confirmLabel}
+          </button>
+          <button
+            type="button"
+            onClick={onCancel}
+            disabled={busy}
+            className="h-12 rounded-2xl border-2 border-biru/30 bg-white text-base font-bold text-teks transition-colors hover:bg-krim disabled:opacity-60"
+          >
+            {t("cancel")}
           </button>
         </div>
       </div>
@@ -723,7 +865,7 @@ function PaidSuccessDialog({
         onClick={(event) => event.stopPropagation()}
       >
         <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-hijau-lembut">
-          <CheckCircle2 className="h-10 w-10 text-hijau" aria-hidden="true" />
+          <CheckCircle2 className="h-10 w-10 text-hijau-tua" aria-hidden="true" />
         </span>
         <h2 id="paid-success-title" className="text-xl font-bold text-teks">
           {t("paid_dialog_title")}
@@ -743,7 +885,7 @@ function PaidSuccessDialog({
         <button
           type="button"
           onClick={onClose}
-          className="h-12 w-full rounded-2xl bg-utama text-lg font-bold text-white shadow-md transition-colors hover:bg-biru"
+          className="h-12 w-full rounded-2xl bg-biru-tua text-lg font-bold text-white shadow-md transition-colors hover:bg-biru/80"
         >{t("close")}
         </button>
       </div>
@@ -788,54 +930,65 @@ function ItemCard({
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 space-y-1">
           <p className="truncate text-lg font-bold text-teks">{item.title}</p>
-          <p className="text-sm text-teks/70">
-            {categoryLabel(item.category as ItemCategory, lang)} •
-            {t("owner_label", { name: ownerName })}
-          </p>
-          <p className="text-base font-semibold text-teks">
-            {item.amount !== null ? `RM${item.amount.toFixed(2)}` : t("no_amount")}
-            {item.due_date !== null && (
-              <span className="font-normal text-teks/70">
-                {" "}
-                • {formatMalayDate(item.due_date, lang)}
-                {!isPaid && item.due_date !== null && (
-                  <DueNote dueDate={item.due_date} />
-                )}
+          {item.amount !== null ? (
+            <p className="text-xl font-bold text-teks">
+              RM{item.amount.toFixed(2)}
+            </p>
+          ) : (
+            <p className="text-base font-semibold text-teks/70">
+              {t("no_amount")}
+            </p>
+          )}
+          <p className="text-sm text-teks/80">
+            {item.due_date !== null ? (
+              <>
+                {formatMalayDateShort(item.due_date, lang)}
+                {!isPaid && <DueNote dueDate={item.due_date} />}
+              </>
+            ) : (
+              <span className="font-semibold text-amber-800">
+                {t("no_due_date")}
               </span>
             )}
           </p>
-          {isPaid && item.recurrence !== null && (
-            <p className="text-sm text-teks/60">{t("recurrence_label", { value: item.recurrence })}</p>
-          )}
-          {isPaid && item.paid_by !== null && (
-            <p className="text-sm text-teks/60">{t("paid_by", { name: item.paid_by })}</p>
-          )}
+          <p className="text-xs text-teks/60 sm:text-sm">
+            {categoryLabel(item.category as ItemCategory, lang)} •{" "}
+            {t("owner_label", { name: ownerName })}
+            {item.recurrence !== null && (
+              <> • {t("recurrence_label", { value: item.recurrence })}</>
+            )}
+            {isPaid && item.paid_by !== null && (
+              <> • {t("paid_by", { name: item.paid_by })}</>
+            )}
+          </p>
         </div>
-        <StatusBadge status={item.status} />
+        <StatusBadge item={item} />
       </div>
 
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div className="mt-3 flex flex-wrap items-center gap-2">
         {!isPaid && (
-          <ActionButton onClick={onMarkPaid} tone="hijau">
+          <ActionButton onClick={onMarkPaid} tone="hijau" disabled={busy}>
             <Check className="h-4 w-4" aria-hidden="true" />{t("paid")}
           </ActionButton>
         )}
-        <ActionButton onClick={onStartEdit} tone="biru">
-          <Pencil className="h-4 w-4" aria-hidden="true" />{t("edit")}
-          </ActionButton>
         {!isPaid && (
-          <ActionButton onClick={onRemind} tone="utama">
+          <ActionButton onClick={onRemind} tone="biru" disabled={busy}>
             <Bell className="h-4 w-4" aria-hidden="true" />{t("remind")}
           </ActionButton>
         )}
-        {item.source_image_url !== null && (
-          <ActionButton onClick={onDeletePhoto} tone="merah">
-            <ImageOff className="h-4 w-4" aria-hidden="true" />{t("delete_photo")}
-          </ActionButton>
-        )}
-        <ActionButton onClick={onDelete} tone="merah">
-          <Trash2 className="h-4 w-4" aria-hidden="true" />{t("delete")}
-          </ActionButton>
+        <ActionButton onClick={onStartEdit} tone="putih" disabled={busy}>
+          <Pencil className="h-4 w-4" aria-hidden="true" />{t("edit")}
+        </ActionButton>
+        <button
+          type="button"
+          onClick={onDelete}
+          disabled={busy}
+          aria-label={t("delete")}
+          title={t("delete")}
+          className="ml-auto flex h-12 w-12 items-center justify-center rounded-xl border-2 border-red-300 bg-white text-red-700 transition-colors hover:bg-red-50 focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 disabled:opacity-60"
+        >
+          <Trash2 className="h-5 w-5" aria-hidden="true" />
+        </button>
       </div>
 
       {editing && editDraft && (
@@ -844,7 +997,7 @@ function ItemCard({
             event.preventDefault();
             onSaveEdit();
           }}
-          className="mt-4 space-y-4 rounded-2xl bg-white p-4 ring-1 ring-biru/10"
+          className="mt-4 space-y-4 rounded-2xl border-2 border-biru/30 bg-white p-4"
         >
           <div className="space-y-1">
             <label
@@ -960,11 +1113,11 @@ function ItemCard({
             </div>
           </div>
 
-          <div className="flex gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <button
               type="submit"
               disabled={busy}
-              className="flex h-11 items-center gap-2 rounded-xl bg-hijau px-4 text-sm font-bold text-white shadow-sm disabled:opacity-60"
+              className="flex h-11 items-center gap-2 rounded-xl bg-hijau-tua px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hijau-tua/90 disabled:opacity-60"
             >
               {busy && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
               {t("save")}
@@ -973,9 +1126,20 @@ function ItemCard({
               type="button"
               onClick={onCancelEdit}
               disabled={busy}
-              className="h-11 rounded-xl bg-hijau-lembut px-4 text-sm font-bold text-teks"
+              className="h-11 rounded-xl border-2 border-biru/30 bg-white px-4 text-sm font-bold text-teks transition-colors hover:bg-krim disabled:opacity-60"
             >{t("cancel")}
             </button>
+            {item.source_image_url !== null && (
+              <button
+                type="button"
+                onClick={onDeletePhoto}
+                disabled={busy}
+                className="ml-auto flex h-11 items-center gap-2 rounded-xl border-2 border-red-300 bg-white px-4 text-sm font-bold text-red-700 transition-colors hover:bg-red-50 disabled:opacity-60"
+              >
+                <ImageOff className="h-4 w-4" aria-hidden="true" />
+                {t("delete_photo")}
+              </button>
+            )}
           </div>
         </form>
       )}
@@ -998,26 +1162,38 @@ function DueNote({ dueDate }: { dueDate: string }) {
       <span className="ml-1 font-bold text-amber-700">{t("today")}</span>
     );
   }
+  if (days <= 7) {
+    return (
+      <span className="ml-1 font-semibold text-amber-800">
+        {t("days_left", { days })}
+      </span>
+    );
+  }
   return (
     <span className="ml-1 text-teks/60">{t("days_left", { days })}</span>
   );
 }
 
-function StatusBadge({ status }: { status: string }) {
+function StatusBadge({ item }: { item: Item }) {
   const { t } = useLanguage();
-  const config = {
-    belum_bayar: { label: t("unpaid"), class: "bg-amber-100 text-amber-800" },
-    lewat: { label: t("overdue"), class: "bg-red-100 text-red-800" },
-    sudah_bayar: { label: t("paid_section"), class: "bg-hijau-lembut text-hijau" },
-  } as const;
-  const entry = config[status as keyof typeof config] ?? {
-    label: status,
-    class: "bg-teks/10 text-teks",
-  };
+  const isPaid = item.status === "sudah_bayar";
+  const overdue =
+    !isPaid &&
+    (item.status === "lewat" ||
+      (item.due_date !== null && isOverdue(item.due_date)));
+
+  const entry = isPaid
+    ? {
+        label: t("paid_badge"),
+        class: "bg-white text-hijau-tua ring-1 ring-hijau/30",
+      }
+    : overdue
+      ? { label: t("overdue"), class: "bg-red-100 text-red-700" }
+      : { label: t("unpaid"), class: "bg-amber-100 text-amber-800" };
 
   return (
     <span
-      className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${entry.class}`}
+      className={`shrink-0 rounded-full px-3 py-1 text-sm font-bold ${entry.class}`}
     >
       {entry.label}
     </span>
@@ -1027,24 +1203,26 @@ function StatusBadge({ status }: { status: string }) {
 function ActionButton({
   onClick,
   tone,
+  disabled,
   children,
 }: {
   onClick: () => void;
-  tone: "biru" | "utama" | "merah" | "hijau";
+  tone: "biru" | "putih" | "hijau";
+  disabled: boolean;
   children: React.ReactNode;
 }) {
   const tones = {
-    biru: "bg-biru-lembut text-utama hover:bg-biru/20",
-    utama: "bg-utama text-white shadow-sm hover:bg-biru",
-    merah: "bg-red-50 text-red-700 hover:bg-red-100",
-    hijau: "bg-hijau text-white shadow-sm hover:bg-hijau/90",
+    biru: "bg-biru-lembut text-biru-tua ring-1 ring-biru/30 hover:bg-biru/20",
+    putih: "border-2 border-biru/30 bg-white text-biru-tua hover:bg-biru-lembut",
+    hijau: "bg-hijau-tua text-white shadow-sm hover:bg-hijau-tua/90",
   } as const;
 
   return (
     <button
       type="button"
       onClick={onClick}
-      className={`flex h-12 items-center gap-1.5 rounded-xl px-4 text-sm font-bold transition-colors ${tones[tone]}`}
+      disabled={disabled}
+      className={`flex h-12 items-center gap-1.5 rounded-xl px-4 text-sm font-bold transition-colors focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 disabled:opacity-60 ${tones[tone]}`}
     >
       {children}
     </button>

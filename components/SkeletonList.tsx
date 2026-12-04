@@ -11,14 +11,19 @@ export default function SkeletonList({
 }: SkeletonListProps) {
   if (compact) {
     return (
-      <div className="space-y-4" aria-hidden="true">
+      <div className="space-y-6" aria-hidden="true">
         {Array.from({ length: rows }).map((_, index) => (
-          <div
-            key={index}
-            className="animate-pulse space-y-3 bg-white ring-1 ring-biru/10 p-4 rounded-2xl"
-          >
-            <div className="h-5 w-2/3 rounded-full bg-biru/10" />
-            <div className="h-4 w-1/3 rounded-full bg-biru/10" />
+          <div key={index} className="space-y-3">
+            <div className="h-5 w-32 animate-pulse rounded-full bg-biru/10" />
+            <div className="animate-pulse space-y-2 rounded-2xl border-2 border-biru/30 bg-white p-4 shadow-sm">
+              <div className="h-5 w-2/3 rounded-full bg-biru/10" />
+              <div className="h-4 w-1/2 rounded-full bg-biru/10" />
+              <div className="flex gap-2 pt-1">
+                <div className="h-12 w-24 rounded-xl bg-biru/10" />
+                <div className="h-12 w-24 rounded-xl bg-biru/10" />
+                <div className="ml-auto h-12 w-12 rounded-xl bg-biru/10" />
+              </div>
+            </div>
           </div>
         ))}
       </div>
