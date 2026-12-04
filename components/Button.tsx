@@ -3,17 +3,19 @@
 import type { ButtonHTMLAttributes } from "react";
 
 type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
-  variant?: "primary" | "soft" | "success";
+  variant?: "primary" | "soft" | "success" | "ghost";
   size?: "md" | "lg" | "xl";
 };
 
 const baseStyles =
-  "inline-flex items-center justify-center gap-3 rounded-2xl font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-utama active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50";
+  "inline-flex items-center justify-center gap-3 rounded-2xl font-bold transition duration-150 focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50";
 
 const variantStyles = {
-  primary: "bg-utama text-white shadow-md hover:bg-biru",
+  primary: "bg-biru-tua text-white shadow-md hover:bg-biru-tua/90",
   soft: "bg-hijau-lembut text-teks hover:bg-hijau/30",
-  success: "bg-hijau text-white shadow-md hover:bg-hijau/90",
+  ghost:
+    "bg-white text-teks ring-1 ring-teks/20 hover:bg-biru-lembut/60",
+  success: "bg-hijau-tua text-white shadow-md hover:bg-hijau-tua/90",
 } as const;
 
 const sizeStyles = {

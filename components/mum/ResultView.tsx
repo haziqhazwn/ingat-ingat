@@ -2,13 +2,25 @@
 
 import {
   useCallback,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   useSyncExternalStore,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, TriangleAlert } from "lucide-react";
+import {
+  Calendar,
+  Check,
+  Loader2,
+  Pencil,
+  Square,
+  TriangleAlert,
+  Volume2,
+  X,
+  ZoomIn,
+} from "lucide-react";
 import { format, parseISO } from "date-fns";
 import { enGB, ms } from "date-fns/locale";
 import Button from "@/components/Button";
@@ -21,26 +33,30 @@ import {
   subscribeTempResults,
   updateTempResult,
 } from "@/lib/temp-results";
-import { categoryLabel, ITEM_CATEGORIES, guessCategory } from "@/lib/items";
+import { guessCategory } from "@/lib/items";
 import { useLanguage } from "@/lib/i18n";
 import { buildLetterSpeechText } from "@/lib/speech";
 import { useSpeech } from "@/lib/use-speech";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type { AnalyzedLetter } from "@/lib/ai/analyze-letter";
-import type { ItemCategory } from "@/lib/supabase/types";
 
 type CorrectionDraft = {
   jenis: string;
+  daripada: string;
   jumlah: string;
   tarikh_akhir: string;
 };
 
-type SaveDraft = {
-  title: string;
-  category: ItemCategory;
-  jumlah: string;
-  tarikh_akhir: string;
-};
+const FOCUS_RING =
+  "focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2";
+const INPUT_STYLES =
+  "h-16 w-full rounded-2xl border-2 border-biru-tua bg-white px-5 text-2xl focus:outline-none focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2";
+
+function vibrate(ms: number | number[] = 10) {
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+    navigator.vibrate(ms);
+  }
+}
 
 export default function ResultView({ tempId }: { tempId: string | null }) {
   const router = useRouter();
@@ -55,23 +71,46 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<CorrectionDraft | null>(null);
-  const [saveDraft, setSaveDraft] = useState<SaveDraft | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const [photoZoom, setPhotoZoom] = useState(false);
   const speech = useSpeech();
   const { showToast } = useToast();
+  const formRef = useRef<HTMLFormElement | null>(null);
 
   const letter = stored?.result ?? null;
+  const photo = stored?.photo ?? null;
+
+  useEffect(() => {
+    if (!saved) return;
+    const id = window.setTimeout(() => router.push("/list"), 1500);
+    return () => window.clearTimeout(id);
+  }, [saved, router]);
+
+  useEffect(() => {
+    if (!photoZoom) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setPhotoZoom(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [photoZoom]);
+
+  useEffect(() => {
+    if (editing) {
+      formRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, [editing]);
 
   if (saved) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-6 py-16 text-center">
-        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-hijau text-white shadow-lg">
+        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-hijau-tua text-white shadow-lg">
           <Check className="h-12 w-12" aria-hidden="true" />
         </div>
         <p className="text-3xl font-bold text-teks">{t("saved_success")}</p>
-        <p className="text-xl text-teks/70">{t("going_to_list")}</p>
+        <p className="text-xl text-teks/80">{t("going_to_list")}</p>
       </div>
     );
   }
@@ -79,7 +118,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   if (raw === undefined) {
     return (
       <div className="flex flex-1 items-center justify-center py-16">
-        <p className="text-2xl text-teks/70">{t("loading")}</p>
+        <p className="text-2xl text-teks/80">{t("loading")}</p>
       </div>
     );
   }
@@ -90,7 +129,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
         <p className="text-2xl font-bold text-teks">{t("letter_not_found")}</p>
         <Link
           href="/"
-          className="inline-flex min-h-16 w-full max-w-xs items-center justify-center rounded-2xl bg-hijau px-6 text-2xl font-bold text-white shadow-md"
+          className={`inline-flex min-h-16 w-full max-w-xs items-center justify-center rounded-2xl bg-hijau-tua px-6 text-2xl font-bold text-white shadow-md shadow-hijau-tua/30 transition duration-150 hover:bg-hijau-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
         >
           {t("retake_photo")}
         </Link>
@@ -99,9 +138,11 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   }
 
   function startEditing() {
-    setSaveDraft(null);
+    vibrate();
+    setSaveError(null);
     setDraft({
       jenis: letter?.jenis ?? "",
+      daripada: letter?.daripada ?? "",
       jumlah:
         letter?.jumlah !== null && letter?.jumlah !== undefined
           ? String(letter.jumlah)
@@ -116,26 +157,6 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
     setDraft(null);
   }
 
-  function startSaving() {
-    setEditing(false);
-    setDraft(null);
-    setSaveError(null);
-    setSaveDraft({
-      title: letter?.jenis ?? letter?.daripada ?? "",
-      category: guessCategory(letter?.jenis),
-      jumlah:
-        letter?.jumlah !== null && letter?.jumlah !== undefined
-          ? String(letter.jumlah)
-          : "",
-      tarikh_akhir: letter?.tarikh_akhir ?? "",
-    });
-  }
-
-  function cancelSaving() {
-    setSaveDraft(null);
-    setSaveError(null);
-  }
-
   function handleCorrectionSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!draft || !letter) return;
@@ -145,6 +166,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
     const corrected: AnalyzedLetter = {
       ...letter,
       jenis: draft.jenis.trim() || null,
+      daripada: draft.daripada.trim() || null,
       jumlah:
         parsedJumlah !== null && Number.isFinite(parsedJumlah)
           ? parsedJumlah
@@ -158,26 +180,22 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
     showToast(t("correction_saved"));
   }
 
-  async function handleSaveSubmit(event: React.FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    if (!saveDraft || !letter) return;
-
-    setSaving(true);
+  async function handleSave() {
+    if (!letter || saving || saved) return;
+    vibrate();
     setSaveError(null);
+    setSaving(true);
 
     try {
       const res = await fetch("/api/items", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          title: saveDraft.title.trim() || letter.jenis || letter.daripada,
-          category: saveDraft.category,
-          amount:
-            saveDraft.jumlah.trim() === ""
-              ? null
-              : Number(saveDraft.jumlah),
-          due_date: saveDraft.tarikh_akhir || null,
-          image_data_url: stored?.photo ?? null,
+          title: letter.jenis || letter.daripada || t("untitled_letter"),
+          category: guessCategory(letter.jenis),
+          amount: letter.jumlah,
+          due_date: letter.tarikh_akhir ?? null,
+          image_data_url: photo,
           ai_explanation: letter,
           confidence: letter.keyakinan,
         }),
@@ -189,8 +207,8 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
         return;
       }
 
+      vibrate(50);
       setSaved(true);
-      setTimeout(() => router.push("/list"), 1500);
     } catch (error) {
       setSaveError(getErrorMessage(error, t("save_error")));
     } finally {
@@ -199,15 +217,31 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   }
 
   return (
-    <div className="flex flex-col gap-8 py-2 pb-8">
+    <div className="flex flex-col gap-8 pb-8">
       <h1 className="text-3xl font-bold text-teks">{t("letter_summary")}</h1>
 
-      {stored?.photo && (
-        <img
-          src={stored.photo}
-          alt={t("letter_summary")}
-          className="max-h-72 w-full rounded-3xl bg-white object-contain ring-1 ring-biru/20"
-        />
+      {photo && (
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => {
+              vibrate();
+              setPhotoZoom(true);
+            }}
+            aria-label={t("tap_to_zoom")}
+            className={`block w-full overflow-hidden rounded-3xl bg-white ring-1 ring-biru/20 transition duration-150 active:scale-[0.98] ${FOCUS_RING}`}
+          >
+            <img
+              src={photo}
+              alt={t("photo_alt")}
+              className="max-h-72 w-full object-contain"
+            />
+          </button>
+          <span className="pointer-events-none absolute bottom-3 right-3 flex items-center gap-2 rounded-full bg-teks/80 px-4 py-2 text-sm font-semibold text-white shadow-sm">
+            <ZoomIn className="h-4 w-4" aria-hidden="true" />
+            {t("tap_to_zoom")}
+          </span>
+        </div>
       )}
 
       {letter.keyakinan === "rendah" && (
@@ -218,24 +252,36 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
       )}
 
       <div className="space-y-4">
-        <InfoCard label={t("bill_type")} value={letter.jenis} />
-        <InfoCard label={t("from")} value={letter.daripada} />
-        <InfoCard
-          label={t("amount")}
-          value={letter.jumlah !== null ? `RM${letter.jumlah.toFixed(2)}` : null}
-        />
-        <InfoCard
-          label={t("due_date")}
-          value={
-            letter.tarikh_akhir
-              ? formatTarikh(letter.tarikh_akhir, lang)
-              : null
-          }
-        />
+        <div className="rounded-3xl bg-white p-6 ring-1 ring-biru/10">
+          <p className="text-lg font-semibold text-biru-tua">{t("amount")}</p>
+          <p className="mt-1 text-4xl font-bold text-teks">
+            {letter.jumlah !== null && letter.jumlah !== undefined
+              ? `RM${letter.jumlah.toFixed(2)}`
+              : t("amount_not_stated")}
+          </p>
+          {letter.tarikh_akhir && (
+            <div className="mt-4 flex items-center gap-3 border-t border-biru/10 pt-4">
+              <Calendar
+                className="h-8 w-8 shrink-0 text-biru-tua"
+                aria-hidden="true"
+              />
+              <div className="min-w-0">
+                <p className="text-lg font-semibold text-biru-tua">
+                  {t("due_date")}
+                </p>
+                <p className="text-xl font-bold text-teks">
+                  {formatTarikh(letter.tarikh_akhir, lang)}
+                </p>
+              </div>
+            </div>
+          )}
+        </div>
 
         {letter.apa_perlu_buat.length > 0 && (
           <div className="rounded-3xl bg-white p-6 ring-1 ring-biru/10">
-            <p className="text-lg font-semibold text-biru">{t("what_to_do")}</p>
+            <p className="text-lg font-semibold text-biru-tua">
+              {t("what_to_do")}
+            </p>
             <ol className="mt-3 list-decimal space-y-2 pl-6 text-2xl font-medium text-teks">
               {letter.apa_perlu_buat.map((step) => (
                 <li key={step}>{step}</li>
@@ -246,11 +292,18 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
         {letter.penjelasan_ringkas && (
           <div className="rounded-3xl bg-biru-lembut p-6">
-            <p className="text-lg font-semibold text-biru">{t("explanation")}</p>
+            <p className="text-lg font-semibold text-biru-tua">
+              {t("explanation")}
+            </p>
             <p className="mt-2 text-2xl font-medium text-teks">
               {letter.penjelasan_ringkas}
             </p>
           </div>
+        )}
+
+        {letter.jenis && <InfoCard label={t("bill_type")} value={letter.jenis} />}
+        {letter.daripada && (
+          <InfoCard label={t("from")} value={letter.daripada} />
         )}
 
         {letter.tidak_pasti && (
@@ -263,6 +316,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
       {editing && draft ? (
         <form
+          ref={formRef}
           onSubmit={handleCorrectionSubmit}
           className="space-y-6 rounded-3xl bg-white p-6 ring-1 ring-biru/10"
         >
@@ -280,7 +334,25 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               onChange={(event) =>
                 setDraft({ ...draft, jenis: event.target.value })
               }
-              className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
+              className={INPUT_STYLES}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label
+              htmlFor="daripada"
+              className="block text-lg font-semibold text-teks"
+            >
+              {t("from")}
+            </label>
+            <input
+              id="daripada"
+              type="text"
+              value={draft.daripada}
+              onChange={(event) =>
+                setDraft({ ...draft, daripada: event.target.value })
+              }
+              className={INPUT_STYLES}
             />
           </div>
 
@@ -300,7 +372,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               onChange={(event) =>
                 setDraft({ ...draft, jumlah: event.target.value })
               }
-              className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
+              className={INPUT_STYLES}
             />
           </div>
 
@@ -318,13 +390,14 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               onChange={(event) =>
                 setDraft({ ...draft, tarikh_akhir: event.target.value })
               }
-              className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
+              className={INPUT_STYLES}
             />
           </div>
 
           <div className="space-y-4">
             <Button type="submit" variant="success" size="lg">
-              💾 {t("save_correction")}
+              <Check className="h-7 w-7" aria-hidden="true" />
+              {t("save_correction")}
             </Button>
             <Button
               type="button"
@@ -336,131 +409,39 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
             </Button>
           </div>
         </form>
-      ) : saveDraft ? (
-        <form
-          onSubmit={handleSaveSubmit}
-          className="space-y-6 rounded-3xl bg-white p-6 ring-1 ring-biru/10"
+      ) : null}
+
+      {speech.error && (
+        <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
+          {speech.error}
+        </p>
+      )}
+
+      {saveError && (
+        <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
+          {saveError}
+        </p>
+      )}
+
+      <p className="text-center text-base text-teks/80">{t("verify_note")}</p>
+
+      <div className="text-center">
+        <Link
+          href="/"
+          className={`inline-block rounded-2xl px-6 py-3 text-xl font-semibold text-teks underline-offset-4 transition duration-150 hover:underline active:scale-[0.97] ${FOCUS_RING}`}
         >
-          <p className="text-2xl font-bold text-teks">
-            {t("check_before_save")}
-          </p>
+          {t("back_home")}
+        </Link>
+      </div>
 
-          <div className="space-y-2">
-            <label
-              htmlFor="save-title"
-              className="block text-lg font-semibold text-teks"
-            >
-              {t("title")}
-            </label>
-            <input
-              id="save-title"
-              type="text"
-              value={saveDraft.title}
-              onChange={(event) =>
-                setSaveDraft({ ...saveDraft, title: event.target.value })
-              }
-              className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label
-              htmlFor="save-category"
-              className="block text-lg font-semibold text-teks"
-            >
-              {t("category")}
-            </label>
-            <select
-              id="save-category"
-              value={saveDraft.category}
-              onChange={(event) =>
-                setSaveDraft({
-                  ...saveDraft,
-                  category: event.target.value as ItemCategory,
-                })
-              }
-              className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
-            >
-              {ITEM_CATEGORIES.map((category) => (
-                <option key={category} value={category}>
-                  {categoryLabel(category, lang)}
-                </option>
-              ))}
-            </select>
-          </div>
-
-          <div className="space-y-2">
-            <label
-              htmlFor="save-jumlah"
-              className="block text-lg font-semibold text-teks"
-            >
-              {t("amount_rm")}
-            </label>
-            <input
-              id="save-jumlah"
-              type="number"
-              step="0.01"
-              inputMode="decimal"
-              value={saveDraft.jumlah}
-              onChange={(event) =>
-                setSaveDraft({ ...saveDraft, jumlah: event.target.value })
-              }
-              className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
-            />
-          </div>
-
-          <div className="space-y-2">
-            <label
-              htmlFor="save-tarikh"
-              className="block text-lg font-semibold text-teks"
-            >
-              {t("due_date")}
-            </label>
-            <input
-              id="save-tarikh"
-              type="date"
-              value={saveDraft.tarikh_akhir}
-              onChange={(event) =>
-                setSaveDraft({ ...saveDraft, tarikh_akhir: event.target.value })
-              }
-              className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
-            />
-          </div>
-
-          {saveError && (
-            <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
-              {saveError}
-            </p>
-          )}
-
-          <div className="space-y-4">
-            <Button type="submit" variant="success" size="lg" disabled={saving}>
-              {saving ? (
-                <>
-                  <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
-                  {t("saving")}
-                </>
-              ) : (
-                `💾 ${t("save")}`
-              )}
-            </Button>
-            <Button
-              type="button"
-              variant="soft"
-              size="lg"
-              onClick={cancelSaving}
-              disabled={saving}
-            >
-              {t("cancel")}
-            </Button>
-          </div>
-        </form>
-      ) : (
-        <div className="space-y-4">
+      {!editing && (
+        <div className="sticky bottom-0 z-10 -mx-4 space-y-3 border-t border-biru/20 bg-krim/95 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur">
           <Button
             variant={speech.state === "idle" ? "soft" : "primary"}
             size="lg"
+            aria-live="polite"
             onClick={() => {
+              vibrate();
               if (speech.state === "idle" && letter) {
                 speech.speak(buildLetterSpeechText(letter));
               } else {
@@ -474,38 +455,65 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
                 {t("reading")}
               </>
             ) : speech.state === "speaking" ? (
-              t("stop")
+              <>
+                <Square className="h-6 w-6 animate-pulse" aria-hidden="true" />
+                {t("stop")}
+              </>
             ) : (
-              `🔊 ${t("listen")}`
+              <>
+                <Volume2 className="h-7 w-7" aria-hidden="true" />
+                {t("listen")}
+              </>
             )}
           </Button>
-          <Button variant="success" size="lg" onClick={startSaving}>
-            💾 {t("save")}
+          <Button
+            variant="success"
+            size="lg"
+            onClick={handleSave}
+            disabled={saving}
+          >
+            {saving ? (
+              <>
+                <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
+                {t("saving")}
+              </>
+            ) : (
+              <>
+                <Check className="h-7 w-7" aria-hidden="true" />
+                {t("save")}
+              </>
+            )}
           </Button>
-          <Button variant="soft" size="lg" onClick={startEditing}>
+          <Button variant="ghost" size="lg" onClick={startEditing}>
+            <Pencil className="h-6 w-6" aria-hidden="true" />
             {t("wrong_fix")}
           </Button>
         </div>
       )}
 
-      {speech.error && (
-        <p className="rounded-2xl bg-amber-50 px-5 py-4 text-center text-lg text-amber-900 ring-1 ring-amber-300">
-          {speech.error}
-        </p>
-      )}
-
-      <p className="px-4 pb-2 text-center text-base text-teks/60">
-        {t("verify_note")}
-      </p>
-
-      <div className="pb-4 text-center">
-        <Link
-          href="/"
-          className="inline-block rounded-2xl px-6 py-3 text-xl font-semibold text-utama underline-offset-4 hover:underline"
+      {photoZoom && photo && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t("photo_alt")}
+          onClick={() => setPhotoZoom(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
         >
-          {t("back_home")}
-        </Link>
-      </div>
+          <button
+            type="button"
+            onClick={() => setPhotoZoom(false)}
+            aria-label={t("close_photo")}
+            className={`absolute right-4 top-4 flex min-h-11 min-w-11 items-center justify-center rounded-full bg-white/90 text-teks shadow-md transition duration-150 active:scale-[0.97] ${FOCUS_RING}`}
+          >
+            <X className="h-6 w-6" aria-hidden="true" />
+          </button>
+          <img
+            src={photo}
+            alt={t("photo_alt")}
+            className="max-h-full max-w-full object-contain"
+          />
+        </div>
+      )}
     </div>
   );
 }
