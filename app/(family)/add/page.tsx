@@ -2,7 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
 import { CATEGORY_LABELS, ITEM_CATEGORIES } from "@/lib/items";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -11,7 +10,6 @@ import type { ItemCategory } from "@/lib/supabase/types";
 const SAVE_ERROR_MESSAGE = "Tidak dapat menyimpan. Sila cuba lagi.";
 
 export default function FamilyAddPage() {
-  const router = useRouter();
   const [title, setTitle] = useState("");
   const [category, setCategory] = useState<ItemCategory>("bil_utiliti");
   const [amount, setAmount] = useState("");
@@ -47,7 +45,7 @@ export default function FamilyAddPage() {
       }
 
       setSaved(true);
-      setTimeout(() => router.push("/dashboard"), 1200);
+      setTimeout(() => window.location.assign("/dashboard"), 1200);
     } catch (error) {
       setError(getErrorMessage(error, SAVE_ERROR_MESSAGE));
     } finally {
@@ -65,6 +63,12 @@ export default function FamilyAddPage() {
         <p className="text-base text-teks/70">
           Menuju ke papan pemantau...
         </p>
+        <a
+          href="/dashboard"
+          className="mt-2 flex h-12 w-full max-w-xs items-center justify-center rounded-2xl bg-utama text-base font-bold text-white shadow-md transition-colors hover:bg-biru"
+        >
+          Pergi ke papan pemantau
+        </a>
       </div>
     );
   }
