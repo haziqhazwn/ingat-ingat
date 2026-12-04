@@ -1,4 +1,5 @@
 import "server-only";
+import { extractJsonObject } from "@/lib/ai/extract-json";
 
 export type LetterConfidence = "tinggi" | "sederhana" | "rendah";
 
@@ -104,6 +105,9 @@ export async function analyzeLetter(
 
 function parseAnalyzedLetter(content: string): AnalyzedLetter {
   const data = extractJsonObject(content);
+  if (!data) {
+    throw new Error("AI response was not valid JSON");
+  }
 
   return {
     jenis: parseString(data.jenis),
@@ -118,28 +122,6 @@ function parseAnalyzedLetter(content: string): AnalyzedLetter {
     keyakinan: parseKeyakinan(data.keyakinan),
     tidak_pasti: parseString(data.tidak_pasti ?? data.tidak_past),
   };
-}
-
-function extractJsonObject(text: string): Record<string, unknown> {
-  const fenced = text.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  const candidates = [fenced?.[1], text];
-
-  for (const candidate of candidates) {
-    if (!candidate) continue;
-    const start = candidate.indexOf("{");
-    const end = candidate.lastIndexOf("}");
-    if (start === -1 || end <= start) continue;
-    try {
-      return JSON.parse(candidate.slice(start, end + 1)) as Record<
-        string,
-        unknown
-      >;
-    } catch {
-      continue;
-    }
-  }
-
-  throw new Error("AI response was not valid JSON");
 }
 
 function parseString(value: unknown): string | null {

@@ -119,6 +119,13 @@ export default function MumHomePage() {
           </button>
         )}
 
+        <Link
+          href="/voice-add"
+          className="flex min-h-16 w-full items-center justify-center gap-3 rounded-3xl bg-utama px-6 text-xl font-bold text-white shadow-md shadow-utama/30 transition-colors hover:bg-utama/90 active:scale-[0.98]"
+        >
+          🎤 Tambah secara suara
+        </Link>
+
         {error && (
           <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
             {error}

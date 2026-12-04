@@ -30,12 +30,14 @@ Open [http://localhost:3000](http://localhost:3000).
 ## Key routes
 
 - `/` - mum's home screen (take a photo of a bill/letter)
+- `/voice-add` - add a recurring item by voice
 - `/result` - AI reading result for the last photo
 - `/list` - mum's bill list grouped by status
 - `/keluarga` - family dashboard
 - `GET/POST/PATCH /api/items` - item list, create, update (by `id` in body)
 - `GET/PATCH/DELETE /api/items/[id]` - single item operations
 - `POST /api/tts` - text-to-speech in Malay (audio/mpeg)
+- `POST /api/analyze-voice` - extract a recurring item from Malay voice text
 - `POST /api/telegram/webhook` - Telegram bot webhook
 - `POST /api/telegram/connect` - generate a Telegram deep link for a member
 - `POST /api/analyze` - AI reading of bill/letter photos (FormData, "image" field)
