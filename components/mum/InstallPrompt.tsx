@@ -1,34 +1,58 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Download, X } from "lucide-react";
-
-const DISMISS_KEY = "ingat:pwa-install-dismissed";
+import { Download, Info } from "lucide-react";
 
 type BeforeInstallPromptEvent = Event & {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
+function isStandalone(): boolean {
+  if (typeof window === "undefined") return false;
+  return (
+    window.matchMedia("(display-mode: standalone)").matches ||
+    (navigator as unknown as { standalone?: boolean }).standalone === true
+  );
+}
+
+function isIOS(): boolean {
+  if (typeof navigator === "undefined") return false;
+  return (
+    /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1)
+  );
+}
+
 export default function InstallPrompt() {
-  const [canInstall, setCanInstall] = useState(false);
+  const [showButton, setShowButton] = useState(false);
+  const [showIosHint, setShowIosHint] = useState(false);
   const [busy, setBusy] = useState(false);
   const deferredPromptRef = useRef<BeforeInstallPromptEvent | null>(null);
 
   useEffect(() => {
-    if (typeof window === "undefined") return;
-    if (localStorage.getItem(DISMISS_KEY) === "1") return;
-    if (window.matchMedia("(display-mode: standalone)").matches) return;
+    if (isStandalone()) return;
+
+    let cancelled = false;
+
+    if (isIOS()) {
+      Promise.resolve().then(() => {
+        if (!cancelled) setShowIosHint(true);
+      });
+      return () => {
+        cancelled = true;
+      };
+    }
 
     function handlePrompt(event: Event) {
       event.preventDefault();
       deferredPromptRef.current = event as BeforeInstallPromptEvent;
-      setCanInstall(true);
+      setShowButton(true);
     }
 
     function handleInstalled() {
-      setCanInstall(false);
-      localStorage.setItem(DISMISS_KEY, "1");
+      setShowButton(false);
+      setShowIosHint(false);
     }
 
     window.addEventListener("beforeinstallprompt", handlePrompt);
@@ -47,48 +71,39 @@ export default function InstallPrompt() {
     setBusy(true);
     try {
       await deferred.prompt();
-      const choice = await deferred.userChoice;
-      if (choice.outcome === "accepted") {
-        setCanInstall(false);
-        localStorage.setItem(DISMISS_KEY, "1");
-      }
+      await deferred.userChoice;
     } finally {
       deferredPromptRef.current = null;
       setBusy(false);
+      setShowButton(false);
     }
   }
 
-  function dismiss() {
-    localStorage.setItem(DISMISS_KEY, "1");
-    setCanInstall(false);
-  }
-
-  if (!canInstall) return null;
-
-  return (
-    <div className="flex items-center gap-3 rounded-3xl bg-biru-lembut p-4">
-      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-utama text-white shadow-sm">
-        <Download className="h-6 w-6" aria-hidden="true" />
-      </span>
-      <p className="min-w-0 flex-1 text-base font-semibold leading-snug text-teks">
-        Pasang Ingat-Ingat di telefon untuk senang akses
-      </p>
+  if (showButton) {
+    return (
       <button
         type="button"
         onClick={install}
         disabled={busy}
-        className="h-12 shrink-0 rounded-2xl bg-utama px-5 text-lg font-bold text-white shadow-md transition-colors hover:bg-biru disabled:opacity-60"
+        className="flex min-h-16 w-full items-center justify-center gap-3 rounded-3xl bg-biru-lembut px-6 text-lg font-bold text-utama ring-1 ring-biru/20 transition-colors hover:bg-biru/20 active:scale-[0.98] disabled:opacity-60"
       >
-        Pasang
+        <Download className="h-6 w-6" aria-hidden="true" />
+        Muat turun aplikasi
       </button>
-      <button
-        type="button"
-        onClick={dismiss}
-        aria-label="Tutup"
-        className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl text-teks/50 transition-colors hover:bg-biru/20"
-      >
-        <X className="h-6 w-6" aria-hidden="true" />
-      </button>
-    </div>
-  );
+    );
+  }
+
+  if (showIosHint) {
+    return (
+      <p className="flex items-start gap-3 rounded-2xl bg-biru-lembut px-5 py-4 text-base text-teks/80">
+        <Info className="mt-0.5 h-5 w-5 shrink-0 text-utama" aria-hidden="true" />
+        <span>
+          Buka dalam Safari, kemudian tekan ikon kongsi dan pilih{" "}
+          &quot;Add to Home Screen&quot;.
+        </span>
+      </p>
+    );
+  }
+
+  return null;
 }

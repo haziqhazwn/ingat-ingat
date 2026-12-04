@@ -112,8 +112,6 @@ export default function MumHomePage() {
         </p>
       </div>
 
-      <InstallPrompt />
-
       <input
         ref={fileInputRef}
         type="file"
@@ -153,6 +151,8 @@ export default function MumHomePage() {
             {error}
           </p>
         )}
+
+        <InstallPrompt />
       </div>
 
       {nextItem && (
