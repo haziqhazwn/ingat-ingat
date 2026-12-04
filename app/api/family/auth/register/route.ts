@@ -61,12 +61,14 @@ export async function POST(request: Request) {
   if (admin.error) return admin.error;
   const supabase = admin.client;
 
-  const { data: existing } = await supabase
+  const { data: existingRows } = await supabase
     .from("family_members")
     .select("id, name, role, password, telegram_chat_id, link_code")
     .ilike("name", name)
     .neq("role", "mum")
-    .maybeSingle();
+    .limit(1);
+
+  const existing = existingRows?.[0] ?? null;
 
   if (existing) {
     if (existing.password !== null) {

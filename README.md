@@ -13,8 +13,8 @@ family stays in the loop.
 - **Mak** — the primary user. Big buttons, huge text, one action per screen,
   Malay voice input and audio read-outs. No login needed on her phone.
 - **The family** — siblings monitor everything from a dashboard: upcoming and
-  overdue bills, reminders sent, and a manual "Ingatkan" nudge. Protected by
-  a simple family access code.
+  overdue bills, reminders sent, and a manual "Ingatkan" nudge. Each sibling
+  registers once ("Daftar sebagai Anak") and logs in with name + password.
 
 ## What it does
 
@@ -92,7 +92,7 @@ family area starts at `/login`.
 | `SUPABASE_SERVICE_ROLE_KEY` | server-only; used by API routes (never expose) |
 | `TELEGRAM_BOT_TOKEN` | from @BotFather |
 | `TELEGRAM_BOT_USERNAME` | bot username without @ |
-| `FAMILY_ACCESS_CODE` | login code for the family dashboard |
+| `FAMILY_ACCESS_CODE` | legacy fallback login code (members normally log in with name + password) |
 | `CRON_SECRET` | bearer token for `/api/reminders/run` |
 | `ILMU_API_KEY` | ILMU API key (vision, chat, TTS) |
 
@@ -102,6 +102,7 @@ Apply the migration in the Supabase SQL editor (or `supabase db push`):
 
 ```sql
 -- supabase/migrations/001_initial_schema.sql
+-- supabase/migrations/002_member_auth.sql  (password + phone columns)
 ```
 
 This creates `family_members`, `items`, `reminders_sent`, RLS policies
@@ -164,8 +165,9 @@ the old one automatically.
 - `/voice-add` - add a recurring item by voice
 - `/result` - AI reading result for the last photo
 - `/list` - mum's bill list grouped by status
-- `/login` - family access code login
-- `/dashboard` - family monitoring dashboard
+- `/login` - family login / registration (name + password, "anak" accounts)
+- `/dashboard` - family monitoring dashboard (shows the logged-in sibling's
+  Telegram connection status; "Ingatkan" notifies both the sibling and Mak)
 - `/connect` - connect family members to Telegram (QR code)
 - `/add` - family manual add item form
 - `GET/POST/PATCH /api/items` - item list, create, update (by `id` in body)
@@ -174,9 +176,19 @@ the old one automatically.
 - `POST /api/analyze` - AI reading of bill/letter photos (FormData, "image" field)
 - `POST /api/analyze-voice` - extract a recurring item from Malay voice text
 - `POST /api/tts` - text-to-speech in Malay (audio/mpeg)
-- `POST /api/family/login` - login with family access code (sets cookie)
+- `POST /api/family/auth/register` - register an "anak" account (name, phone,
+  password — scrypt-hashed in `family_members.password`)
+- `POST/DELETE /api/family/auth/login` - member login / logout (sets the
+  family cookie; session is the member id in localStorage
+  `ingat_ingat_member_id`)
+- `GET /api/family/auth/session?id=` - validate a member session (re-grants
+  the family cookie)
+- `POST /api/family/login` - legacy access-code login (sets the same cookie)
 - `GET /api/family` - family summary (members + items, gated)
 - `GET/POST /api/family/members` - list/create family members (gated)
-- `POST /api/family/remind` - send a Telegram reminder to mum (gated)
+- `POST /api/family/remind` - "Ingatkan": sends Telegram to the logged-in
+  sibling and to Mak (gated)
+- `GET /api/telegram/mum-link` - Mak's Telegram connection status + deep
+  link for the button on mum's home page
 - `GET/POST /api/reminders/run` - run the automated reminder check (cookie or CRON_SECRET)
 - `POST /api/telegram/webhook` - Telegram bot webhook

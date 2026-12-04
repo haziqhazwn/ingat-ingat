@@ -87,11 +87,15 @@ export async function POST(request: Request) {
     );
   }
 
-  const { data: mum } = await supabase
+  const { data: mumRows } = await supabase
     .from("family_members")
     .select("id, name, telegram_chat_id")
     .ilike("role", "mum")
-    .maybeSingle();
+    .not("telegram_chat_id", "is", null)
+    .order("created_at", { ascending: true })
+    .limit(1);
+
+  const mum = mumRows?.[0] ?? null;
 
   if (!mum || !mum.telegram_chat_id) {
     return NextResponse.json(
