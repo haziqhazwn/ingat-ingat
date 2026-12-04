@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Camera, Loader2 } from "lucide-react";
+import InstallPrompt from "@/components/mum/InstallPrompt";
 import { saveTempResult } from "@/lib/temp-results";
 import { formatMalayDate } from "@/lib/utils/dates";
 import type { AnalyzedLetter } from "@/lib/ai/analyze-letter";
@@ -91,6 +92,8 @@ export default function MumHomePage() {
           Ingat-ingat lupa? Selesai.
         </p>
       </div>
+
+      <InstallPrompt />
 
       <input
         ref={fileInputRef}

@@ -1,6 +1,7 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import Header from "@/components/Header";
+import PwaRegister from "@/components/PwaRegister";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -13,9 +14,28 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  maximumScale: 1,
+  themeColor: "#2563eb",
+};
+
 export const metadata: Metadata = {
   title: "Ingat-Ingat",
   description: "Ingat-ingat lupa? Selesai.",
+  manifest: "/manifest.json",
+  appleWebApp: {
+    capable: true,
+    title: "Ingat-Ingat",
+    statusBarStyle: "default",
+  },
+  icons: {
+    apple: "/icon-192.png",
+  },
+  other: {
+    "apple-mobile-web-app-capable": "yes",
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -27,6 +47,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="flex min-h-full flex-col bg-krim font-sans text-teks">
         <Header />
         <main className="flex flex-1 flex-col">{children}</main>
+        <PwaRegister />
       </body>
     </html>
   );

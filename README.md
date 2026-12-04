@@ -45,9 +45,64 @@ Open [http://localhost:3000](http://localhost:3000).
 - `GET /api/family` - family summary (members + items, gated)
 - `GET/POST /api/family/members` - list/create family members (gated)
 - `POST /api/family/remind` - send a Telegram reminder to mum (gated)
+- `GET/POST /api/reminders/run` - run the automated reminder check (cookie or CRON_SECRET)
 - `POST /api/telegram/webhook` - Telegram bot webhook
 - `POST /api/telegram/connect` - generate a Telegram deep link for a member
 - `POST /api/analyze` - AI reading of bill/letter photos (FormData, "image" field)
+
+## Automated reminders
+
+`checkAndSendReminders()` (in `lib/reminders/check-and-send.ts`) checks every
+unpaid item and sends Telegram reminders 3 days before the due date, on the
+day itself, and once overdue (marking it `lewat`). Duplicates are prevented via
+the `reminders_sent` table. It runs through `GET/POST /api/reminders/run`,
+which accepts either the family cookie or `Authorization: Bearer $CRON_SECRET`.
+
+### Option 1: Vercel Cron (default)
+
+`vercel.json` schedules the endpoint twice daily at 00:00 and 10:00 UTC
+(8am and 6pm Malaysia time). Set `CRON_SECRET` in your Vercel project env —
+Vercel Cron then sends it automatically as the Authorization header.
+
+### Option 2: Supabase scheduled Edge Function
+
+Create `supabase/functions/check-reminders/index.ts`:
+
+```ts
+Deno.serve(async () => {
+  const res = await fetch(
+    `${Deno.env.get("APP_URL")}/api/reminders/run`,
+    { headers: { Authorization: `Bearer ${Deno.env.get("CRON_SECRET")}` } }
+  );
+  return new Response(await res.text(), { status: res.status });
+});
+```
+
+Then schedule it (8am and 6pm Malaysia time, UTC+8):
+
+```bash
+supabase functions schedule check-reminders --cron "0 0,10 * * *"
+```
+
+### Manual trigger
+
+The family dashboard has a "Hantar peringatan sekarang" button that calls the
+same endpoint — useful for testing and as a backup if the cron doesn't fire.
+
+## PWA (installable app)
+
+Ingat-Ingat is installable on Android Chrome. The service worker is
+hand-written at `public/sw.js` (cache-first for static assets and icons,
+network-first for pages, API routes never cached) and registered by
+`components/PwaRegister.tsx` — no next-pwa plugin, because this project
+builds with Turbopack, which ignores webpack-based PWA plugins.
+
+Mum's home page shows a "Pasang Ingat-Ingat di telefon" banner (via
+`beforeinstallprompt`, remembered in `localStorage`).
+
+To verify: deploy to Vercel, open the site on Android Chrome, tap
+"Add to Home Screen" (or the Pasang banner), and confirm the app opens
+standalone with the icon.
 
 ## Telegram webhook setup
 

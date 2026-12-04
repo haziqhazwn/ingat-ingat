@@ -29,7 +29,7 @@ type TelegramUpdate = {
   };
 };
 
-const PAID_CALLBACK_PREFIX = "sudah_bayar:";
+const PAID_CALLBACK_PREFIXES = ["paid_", "paid:", "sudah_bayar:"];
 
 export async function POST(request: Request) {
   const secret = process.env.TELEGRAM_WEBHOOK_SECRET;
@@ -169,7 +169,7 @@ async function handleStatus(message: TelegramMessage) {
     inline_keyboard: items.map((item) => [
       {
         text: `Sudah bayar: ${truncate(item.title, 30)}`,
-        callback_data: `${PAID_CALLBACK_PREFIX}${item.id}`,
+        callback_data: `paid_${item.id}`,
       },
     ]),
   };
@@ -185,13 +185,13 @@ async function handleCallbackQuery(
   callbackQuery: NonNullable<TelegramUpdate["callback_query"]>
 ) {
   const data = callbackQuery.data ?? "";
+  const itemId = parsePaidCallbackData(data);
 
-  if (!data.startsWith(PAID_CALLBACK_PREFIX)) {
+  if (!itemId) {
     await answerCallbackQuery(callbackQuery.id);
     return;
   }
 
-  const itemId = data.slice(PAID_CALLBACK_PREFIX.length);
   const supabase = createAdminClient();
   const { data: item } = await supabase
     .from("items")
@@ -219,16 +219,51 @@ async function handleCallbackQuery(
 
   await answerCallbackQuery(
     callbackQuery.id,
-    "Sudah ditanda sebagai dibayar. Terima kasih!"
+    "Terima kasih! Sudah ditandakan sebagai sudah bayar."
   );
+
+  const chatId = callbackQuery.message
+    ? String(callbackQuery.message.chat.id)
+    : null;
 
   if (callbackQuery.message) {
     await editMessageText(
       String(callbackQuery.message.chat.id),
       callbackQuery.message.message_id,
-      `${item.title} — sudah dibayar. Terima kasih!`
+      `Terima kasih! ${item.title} sudah ditandakan sebagai sudah bayar.`
     );
   }
+
+  const { data: members } = await supabase
+    .from("family_members")
+    .select("id, name, telegram_chat_id")
+    .not("telegram_chat_id", "is", null);
+
+  const tapper =
+    (members ?? []).find(
+      (member) => chatId !== null && member.telegram_chat_id === chatId
+    ) ?? null;
+  const notification = `Ingat-Ingat: ${item.title} sudah ditandakan sudah bayar${tapper ? ` oleh ${tapper.name}` : ""}.`;
+
+  for (const member of members ?? []) {
+    if (!member.telegram_chat_id || member.telegram_chat_id === chatId) {
+      continue;
+    }
+    try {
+      await sendTelegramMessage(member.telegram_chat_id, notification);
+    } catch (error) {
+      console.error(`Notify member ${member.name} failed:`, error);
+    }
+  }
+}
+
+function parsePaidCallbackData(data: string): string | null {
+  for (const prefix of PAID_CALLBACK_PREFIXES) {
+    if (data.startsWith(prefix) && data.length > prefix.length) {
+      return data.slice(prefix.length);
+    }
+  }
+  return null;
 }
 
 function formatItemLine(item: Pick<Item, "title" | "amount" | "due_date" | "status">): string {

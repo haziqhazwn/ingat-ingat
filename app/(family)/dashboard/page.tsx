@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Bell, Loader2, Pencil, Trash2 } from "lucide-react";
 import { CATEGORY_LABELS, isItemCategory } from "@/lib/items";
 import { daysUntil, formatMalayDate, isOverdue } from "@/lib/utils/dates";
+import type { ReminderRunSummary } from "@/lib/reminders/check-and-send";
 import type { Item, ItemCategory, ItemStatus } from "@/lib/supabase/types";
 
 type FamilyMemberSummary = {
@@ -20,6 +21,24 @@ type FamilySummary = {
   items: Item[];
   botUsername: string | null;
 };
+
+async function fetchFamilySummary(): Promise<{
+  summary?: FamilySummary;
+  error?: string;
+}> {
+  try {
+    const res = await fetch("/api/family");
+    const data = (await res.json()) as FamilySummary | { error: string };
+    if (!res.ok || "error" in data) {
+      return {
+        error: "error" in data ? data.error : "Tidak dapat membaca data.",
+      };
+    }
+    return { summary: data };
+  } catch {
+    return { error: "Tidak dapat membaca data." };
+  }
+}
 
 type ItemSection = {
   key: string;
@@ -45,27 +64,16 @@ export default function FamilyDashboardPage() {
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [noticeError, setNoticeError] = useState<string | null>(null);
+  const [remindersRunning, setRemindersRunning] = useState(false);
 
   useEffect(() => {
-    let cancelled = false;
-    fetch("/api/family")
-      .then(async (res) => {
-        const data = (await res.json()) as FamilySummary | { error: string };
-        if (cancelled) return;
-        if (!res.ok || "error" in data) {
-          setLoadError(
-            "error" in data ? data.error : "Tidak dapat membaca data."
-          );
-          return;
-        }
-        setSummary(data);
-      })
-      .catch(() => {
-        if (!cancelled) setLoadError("Tidak dapat membaca data.");
-      });
-    return () => {
-      cancelled = true;
-    };
+    fetchFamilySummary().then((result) => {
+      if (result.summary) {
+        setSummary(result.summary);
+      } else {
+        setLoadError(result.error ?? "Tidak dapat membaca data.");
+      }
+    });
   }, []);
 
   const mumName = useMemo(() => {
@@ -257,6 +265,47 @@ export default function FamilyDashboardPage() {
     }
   }
 
+  async function runRemindersNow() {
+    setRemindersRunning(true);
+    setNotice(null);
+    setNoticeError(null);
+
+    try {
+      const res = await fetch("/api/reminders/run", { method: "POST" });
+      const data = (await res.json()) as {
+        ok?: boolean;
+        summary?: ReminderRunSummary;
+        error?: string;
+      };
+
+      if (!res.ok || !data.ok || !data.summary) {
+        setNoticeError(data.error ?? "Tidak dapat menghantar peringatan.");
+        return;
+      }
+
+      const runSummary = data.summary;
+      setNotice(
+        `Peringatan dihantar: ${runSummary.mumRemindersSent} ke Mak, ${runSummary.familyRemindersSent} ke ahli keluarga` +
+          (runSummary.itemsMarkedLewat > 0
+            ? `, ${runSummary.itemsMarkedLewat} item ditanda lewat`
+            : "") +
+          (runSummary.skippedDuplicates > 0
+            ? `, ${runSummary.skippedDuplicates} disahkan (sudah dihantar)`
+            : "") +
+          "."
+      );
+
+      const refreshed = await fetchFamilySummary();
+      if (refreshed.summary) {
+        setSummary(refreshed.summary);
+      }
+    } catch {
+      setNoticeError("Tidak dapat menghantar peringatan. Sila cuba lagi.");
+    } finally {
+      setRemindersRunning(false);
+    }
+  }
+
   async function logout() {
     try {
       await fetch("/api/family/login", { method: "DELETE" });
@@ -291,6 +340,25 @@ export default function FamilyDashboardPage() {
           </button>
         </nav>
       </div>
+
+      <button
+        type="button"
+        onClick={runRemindersNow}
+        disabled={remindersRunning}
+        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-utama text-base font-bold text-white shadow-md transition-colors hover:bg-biru disabled:opacity-60"
+      >
+        {remindersRunning ? (
+          <>
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+            Menghantar peringatan...
+          </>
+        ) : (
+          <>
+            <Bell className="h-5 w-5" aria-hidden="true" />
+            Hantar peringatan sekarang
+          </>
+        )}
+      </button>
 
       {notice && (
         <p className="rounded-2xl bg-hijau-lembut px-4 py-3 text-sm text-teks">

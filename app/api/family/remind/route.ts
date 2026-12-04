@@ -4,7 +4,7 @@ import { hasFamilyAccess } from "@/lib/family-session";
 import { sendTelegramMessage } from "@/lib/telegram/bot";
 import { daysUntil, formatMalayDate } from "@/lib/utils/dates";
 
-const PAID_CALLBACK_PREFIX = "sudah_bayar:";
+const PAID_CALLBACK_PREFIX = "paid_";
 
 export async function POST(request: Request) {
   if (!(await hasFamilyAccess())) {
