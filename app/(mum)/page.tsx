@@ -14,6 +14,11 @@ import type { Item } from "@/lib/supabase/types";
 
 type AnalyzeResponse = AnalyzedLetter | { error: string };
 
+type MumTelegramStatus = {
+  connected: boolean;
+  link: string | null;
+};
+
 const FALLBACK_ERROR = "Tidak dapat baca surat ini. Sila cuba gambar yang lebih jelas.";
 
 export default function MumHomePage() {
@@ -22,6 +27,8 @@ export default function MumHomePage() {
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [nextItem, setNextItem] = useState<Item | null>(null);
+  const [makTelegram, setMakTelegram] = useState<MumTelegramStatus | null>(null);
+  const [showMakLink, setShowMakLink] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -36,6 +43,14 @@ export default function MumHomePage() {
       })
       .catch(() => {
         if (!cancelled) setNextItem(null);
+      });
+    fetch("/api/telegram/mum-link")
+      .then((res) => res.json())
+      .then((data: MumTelegramStatus) => {
+        if (!cancelled) setMakTelegram(data);
+      })
+      .catch(() => {
+        if (!cancelled) setMakTelegram(null);
       });
     return () => {
       cancelled = true;
@@ -152,13 +167,41 @@ export default function MumHomePage() {
         </div>
       )}
 
-      <div className="mt-auto pb-4 text-center">
+      <div className="mt-auto space-y-3 pb-4 text-center">
         <Link
           href="/list"
           className="inline-block rounded-2xl px-6 py-4 text-xl font-semibold text-utama underline-offset-4 hover:underline"
         >
           Lihat senarai bil
         </Link>
+
+        {makTelegram !== null && !makTelegram.connected && (
+          <div className="space-y-2 pt-2">
+            {showMakLink && makTelegram.link ? (
+              <>
+                <a
+                  href={makTelegram.link}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-block rounded-2xl bg-utama px-6 py-3 text-base font-bold text-white shadow-md transition-colors hover:bg-biru"
+                >
+                  Buka Telegram
+                </a>
+                <p className="text-sm text-teks/70">
+                  Tekan link ini untuk buka Telegram, kemudian tekan Start.
+                </p>
+              </>
+            ) : (
+              <button
+                type="button"
+                onClick={() => setShowMakLink(true)}
+                className="text-sm font-semibold text-teks/60 underline-offset-4 hover:text-utama hover:underline"
+              >
+                Sambung Telegram untuk Mak
+              </button>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

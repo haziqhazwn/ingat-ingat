@@ -2,9 +2,10 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Bell, ImageOff, Loader2, Pencil, Trash2 } from "lucide-react";
+import { Bell, CheckCircle2, ImageOff, Link2, Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
 import SkeletonList from "@/components/SkeletonList";
 import { useToast } from "@/components/Toast";
+import { MEMBER_ID_STORAGE_KEY, type SessionMember } from "@/lib/member-session";
 import { CATEGORY_LABELS, isItemCategory } from "@/lib/items";
 import { daysUntil, formatMalayDate, isOverdue } from "@/lib/utils/dates";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -62,6 +63,9 @@ type EditDraft = {
 export default function FamilyDashboardPage() {
   const [summary, setSummary] = useState<FamilySummary | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
+  const [me, setMe] = useState<SessionMember | null>(null);
+  const [showTelegramLink, setShowTelegramLink] = useState(false);
+  const [checkingTelegram, setCheckingTelegram] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
@@ -69,14 +73,76 @@ export default function FamilyDashboardPage() {
   const { showToast } = useToast();
 
   useEffect(() => {
-    fetchFamilySummary().then((result) => {
-      if (result.summary) {
-        setSummary(result.summary);
-      } else {
-        setLoadError(result.error ?? "Tidak dapat membaca data.");
-      }
-    });
+    const memberId = window.localStorage.getItem(MEMBER_ID_STORAGE_KEY);
+    if (!memberId) {
+      window.location.assign("/login");
+      return;
+    }
+
+    let cancelled = false;
+    fetch(`/api/family/auth/session?id=${encodeURIComponent(memberId)}`)
+      .then(async (res) => {
+        if (!res.ok) return null;
+        const data = (await res.json()) as { member?: SessionMember };
+        return data.member ?? null;
+      })
+      .then((member) => {
+        if (cancelled) return;
+        if (!member) {
+          window.localStorage.removeItem(MEMBER_ID_STORAGE_KEY);
+          window.location.assign("/login");
+          return;
+        }
+        setMe(member);
+        return fetchFamilySummary().then((result) => {
+          if (cancelled) return;
+          if (result.summary) {
+            setSummary(result.summary);
+          } else {
+            setLoadError(result.error ?? "Tidak dapat membaca data.");
+          }
+        });
+      })
+      .catch(() => {
+        if (!cancelled) setLoadError("Tidak dapat membaca data.");
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
+
+  async function refreshMySession() {
+    const memberId = window.localStorage.getItem(MEMBER_ID_STORAGE_KEY);
+    if (!memberId) return null;
+    try {
+      const res = await fetch(
+        `/api/family/auth/session?id=${encodeURIComponent(memberId)}`
+      );
+      if (!res.ok) return null;
+      const data = (await res.json()) as { member?: SessionMember };
+      return data.member ?? null;
+    } catch {
+      return null;
+    }
+  }
+
+  async function checkTelegramConnection() {
+    setCheckingTelegram(true);
+    try {
+      const member = await refreshMySession();
+      if (member) {
+        setMe(member);
+        if (member.telegram_chat_id !== null) {
+          showToast("Telegram sudah disambungkan ✓", "success");
+        } else {
+          showToast("Telegram belum disambungkan.", "error");
+        }
+      }
+    } finally {
+      setCheckingTelegram(false);
+    }
+  }
 
   const mumName = useMemo(() => {
     const mum = summary?.members.find(
@@ -279,13 +345,14 @@ export default function FamilyDashboardPage() {
   }
 
   async function remind(item: Item) {
+    if (!me) return;
     setBusyItemId(item.id);
 
     try {
       const res = await fetch("/api/family/remind", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ item_id: item.id }),
+        body: JSON.stringify({ item_id: item.id, member_id: me.id }),
       });
       const data = (await res.json()) as { ok?: boolean; error?: string };
 
@@ -293,7 +360,10 @@ export default function FamilyDashboardPage() {
         showToast(data.error ?? "Tidak dapat hantar peringatan.", "error");
         return;
       }
-      showToast(`Peringatan sudah dihantar ke ${mumName} melalui Telegram.`);
+      showToast(
+        `Peringatan dihantar ke Telegram anda dan ${mumName}.`,
+        "success"
+      );
     } catch (error) {
       showToast(
         getErrorMessage(error, "Tidak dapat hantar peringatan. Sila cuba lagi."),
@@ -349,8 +419,9 @@ export default function FamilyDashboardPage() {
   }
 
   async function logout() {
+    window.localStorage.removeItem(MEMBER_ID_STORAGE_KEY);
     try {
-      await fetch("/api/family/login", { method: "DELETE" });
+      await fetch("/api/family/auth/login", { method: "DELETE" });
     } catch {
       // ignore network errors on logout
     }
@@ -360,9 +431,16 @@ export default function FamilyDashboardPage() {
   return (
     <div className="flex flex-col gap-6 py-2 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-teks">
-          Papan Pemantau Ingat-Ingat
-        </h1>
+        <div>
+          <h1 className="text-2xl font-bold text-teks">
+            Papan Pemantau Ingat-Ingat
+          </h1>
+          {me && (
+            <p className="text-sm font-semibold text-teks/70">
+              Salam, {me.name}
+            </p>
+          )}
+        </div>
         <nav className="flex flex-wrap items-center gap-3 text-sm font-semibold">
           <Link href="/add" className="text-utama underline-offset-4 hover:underline">
             + Tambah bil
@@ -382,6 +460,59 @@ export default function FamilyDashboardPage() {
           </button>
         </nav>
       </div>
+
+      {me && (
+        <div className="rounded-3xl bg-white p-5 ring-1 ring-biru/10">
+          {me.telegram_chat_id !== null ? (
+            <p className="flex items-center gap-2 text-base font-semibold text-hijau">
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+              Telegram disambungkan ✓
+            </p>
+          ) : showTelegramLink ? (
+            <div className="space-y-3">
+              <a
+                href={`https://t.me/${summary?.botUsername ?? ""}?start=${me.link_code}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex h-12 items-center justify-center gap-2 rounded-2xl bg-utama text-base font-bold text-white shadow-md transition-colors hover:bg-biru"
+              >
+                <Link2 className="h-5 w-5" aria-hidden="true" />
+                Buka Telegram
+              </a>
+              <p className="text-base text-teks/70">
+                Tekan link ini untuk buka Telegram, kemudian tekan Start.
+              </p>
+              <button
+                type="button"
+                onClick={checkTelegramConnection}
+                disabled={checkingTelegram}
+                className="flex h-11 items-center gap-2 rounded-xl bg-biru-lembut px-4 text-sm font-bold text-utama disabled:opacity-60"
+              >
+                {checkingTelegram ? (
+                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                ) : (
+                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                )}
+                Semak sambungan
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <p className="text-base font-semibold text-teks">
+                Telegram anda belum disambungkan.
+              </p>
+              <button
+                type="button"
+                onClick={() => setShowTelegramLink(true)}
+                className="flex h-11 items-center gap-2 rounded-xl bg-utama px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-biru"
+              >
+                <Link2 className="h-4 w-4" aria-hidden="true" />
+                Sambung Telegram
+              </button>
+            </div>
+          )}
+        </div>
+      )}
 
       <button
         type="button"

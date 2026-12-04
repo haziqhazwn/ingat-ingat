@@ -16,6 +16,8 @@ export type Database = {
           role: string;
           telegram_chat_id: string | null;
           link_code: string;
+          password: string | null;
+          phone: string | null;
           created_at: string;
         };
         Insert: {
@@ -24,6 +26,8 @@ export type Database = {
           role: string;
           telegram_chat_id?: string | null;
           link_code: string;
+          password?: string | null;
+          phone?: string | null;
           created_at?: string;
         };
         Update: {
@@ -32,6 +36,8 @@ export type Database = {
           role?: string;
           telegram_chat_id?: string | null;
           link_code?: string;
+          password?: string | null;
+          phone?: string | null;
           created_at?: string;
         };
         Relationships: [];
@@ -144,7 +150,7 @@ export type Item = Database["public"]["Tables"]["items"]["Row"];
 export type ReminderSent =
   Database["public"]["Tables"]["reminders_sent"]["Row"];
 
-export type MemberRole = "mum" | "family";
+export type MemberRole = "mum" | "family" | "anak";
 export type ItemCategory =
   | "bil_utiliti"
   | "rumah"

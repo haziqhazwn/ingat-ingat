@@ -2,9 +2,26 @@ import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
 import { hasFamilyAccess } from "@/lib/family-session";
 import { sendTelegramMessage } from "@/lib/telegram/bot";
-import { daysUntil, formatMalayDate } from "@/lib/utils/dates";
+import { formatMalayDate } from "@/lib/utils/dates";
 
 const PAID_CALLBACK_PREFIX = "paid_";
+
+type RemindBody = {
+  item_id?: unknown;
+  member_id?: unknown;
+};
+
+function formatItemSummary(item: {
+  title: string;
+  amount: number | null;
+  due_date: string | null;
+}): string {
+  const amountText =
+    item.amount !== null ? `RM${item.amount.toFixed(2)}` : "tiada jumlah";
+  const dateText =
+    item.due_date !== null ? formatMalayDate(item.due_date) : "tiada tarikh akhir";
+  return `${item.title}, ${amountText}, tarikh akhir ${dateText}.`;
+}
 
 export async function POST(request: Request) {
   if (!(await hasFamilyAccess())) {
@@ -14,21 +31,15 @@ export async function POST(request: Request) {
     );
   }
 
-  let body: { item_id?: unknown };
+  let body: RemindBody;
   try {
-    body = (await request.json()) as { item_id?: unknown };
+    body = (await request.json()) as RemindBody;
   } catch {
-    return NextResponse.json(
-      { error: "Permintaan tidak sah." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "Permintaan tidak sah." }, { status: 400 });
   }
 
   if (typeof body.item_id !== "string" || body.item_id === "") {
-    return NextResponse.json(
-      { error: "item_id diperlukan." },
-      { status: 400 }
-    );
+    return NextResponse.json({ error: "item_id diperlukan." }, { status: 400 });
   }
 
   const admin = getAdminClient();
@@ -42,9 +53,37 @@ export async function POST(request: Request) {
     .maybeSingle();
 
   if (!item) {
+    return NextResponse.json({ error: "Item tidak dijumpai." }, { status: 404 });
+  }
+
+  const memberId =
+    typeof body.member_id === "string" && body.member_id !== ""
+      ? body.member_id
+      : null;
+
+  const { data: sibling } = memberId
+    ? await supabase
+        .from("family_members")
+        .select("id, name, telegram_chat_id")
+        .eq("id", memberId)
+        .neq("role", "mum")
+        .maybeSingle()
+    : { data: null };
+
+  if (!sibling) {
     return NextResponse.json(
-      { error: "Item tidak dijumpai." },
-      { status: 404 }
+      { error: "Sesi tidak sah. Sila log masuk semula." },
+      { status: 401 }
+    );
+  }
+
+  if (!sibling.telegram_chat_id) {
+    return NextResponse.json(
+      {
+        error:
+          "Telegram anda belum disambungkan. Tekan butang 'Sambung Telegram' dahulu, buka link di Telegram, dan tekan Start.",
+      },
+      { status: 409 }
     );
   }
 
@@ -52,7 +91,6 @@ export async function POST(request: Request) {
     .from("family_members")
     .select("id, name, telegram_chat_id")
     .ilike("role", "mum")
-    .not("telegram_chat_id", "is", null)
     .maybeSingle();
 
   if (!mum || !mum.telegram_chat_id) {
@@ -65,38 +103,30 @@ export async function POST(request: Request) {
     );
   }
 
-  const lines = ["Ingat-Ingat", "", item.title];
-  if (item.amount !== null) {
-    lines.push(`Jumlah: RM${item.amount.toFixed(2)}`);
-  }
-  if (item.due_date) {
-    const days = daysUntil(item.due_date);
-    const relative =
-      days < 0
-        ? ` (lewat ${-days} hari)`
-        : days === 0
-          ? " (hari ini)"
-          : ` (${days} hari lagi)`;
-    lines.push(`Tarikh akhir: ${formatMalayDate(item.due_date)}${relative}`);
-  }
-  if (item.status === "lewat") {
-    lines.push("Item ini sudah LEWAT!");
-  }
-  lines.push("", "Jangan lupa ya, Mak.");
+  const summaryText = formatItemSummary(item);
 
   try {
-    await sendTelegramMessage(mum.telegram_chat_id, lines.join("\n"), {
-      reply_markup: {
-        inline_keyboard: [
-          [
-            {
-              text: "✅ Sudah bayar",
-              callback_data: `${PAID_CALLBACK_PREFIX}${item.id}`,
-            },
+    await sendTelegramMessage(
+      sibling.telegram_chat_id,
+      `Anda ingatkan Mak tentang: ${summaryText}`
+    );
+
+    await sendTelegramMessage(
+      mum.telegram_chat_id,
+      `Mak, ini peringatan tentang: ${summaryText}`,
+      {
+        reply_markup: {
+          inline_keyboard: [
+            [
+              {
+                text: "✅ Sudah bayar",
+                callback_data: `${PAID_CALLBACK_PREFIX}${item.id}`,
+              },
+            ],
           ],
-        ],
-      },
-    });
+        },
+      }
+    );
   } catch (error) {
     console.error("Send reminder error:", error);
     return NextResponse.json(
@@ -107,7 +137,7 @@ export async function POST(request: Request) {
 
   await supabase.from("reminders_sent").insert({
     item_id: item.id,
-    member_id: mum.id,
+    member_id: sibling.id,
     reminder_type: "segera",
   });
 
