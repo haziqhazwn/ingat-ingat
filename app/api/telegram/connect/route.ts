@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { hasFamilyAccess } from "@/lib/family-session";
 import { generateLinkCode } from "@/lib/telegram/bot";
 
 type ConnectRequestBody = {
@@ -7,6 +8,13 @@ type ConnectRequestBody = {
 };
 
 export async function POST(request: Request) {
+  if (!(await hasFamilyAccess())) {
+    return NextResponse.json(
+      { error: "Tidak dibenarkan. Sila log masuk dahulu." },
+      { status: 401 }
+    );
+  }
+
   let body: ConnectRequestBody;
   try {
     body = (await request.json()) as ConnectRequestBody;
@@ -26,7 +34,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const linkCode = generateLinkCode();
 
   const { data: member, error } = await supabase
