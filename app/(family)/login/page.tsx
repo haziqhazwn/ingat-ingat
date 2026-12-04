@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Loader2, LogIn, UserPlus } from "lucide-react";
+import BackHomeLink from "@/components/BackHomeLink";
 import { MEMBER_ID_STORAGE_KEY, type SessionMember } from "@/lib/member-session";
 import { getErrorMessage } from "@/lib/utils/errors";
 
@@ -94,22 +95,27 @@ export default function FamilyLoginPage() {
 
   if (checking) {
     return (
-      <div className="flex flex-1 items-center justify-center py-8">
-        <Loader2 className="h-8 w-8 animate-spin text-utama" aria-hidden="true" />
+      <div className="flex flex-1 flex-col py-8">
+        <BackHomeLink />
+        <div className="flex flex-1 items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-utama" aria-hidden="true" />
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-1 flex-col items-center justify-center gap-8 py-8">
-      <div className="space-y-2 text-center">
-        <h1 className="text-3xl font-bold text-teks">Ingat-Ingat</h1>
-        <p className="text-lg text-teks/70">
-          {mode === "login"
-            ? "Log masuk untuk keluarga"
-            : "Daftar akaun untuk anak"}
-        </p>
-      </div>
+    <div className="flex flex-1 flex-col py-8">
+      <BackHomeLink />
+      <div className="flex flex-1 flex-col items-center justify-center gap-8">
+        <div className="space-y-2 text-center">
+          <h1 className="text-3xl font-bold text-teks">Ingat-Ingat</h1>
+          <p className="text-lg text-teks/70">
+            {mode === "login"
+              ? "Log masuk untuk keluarga"
+              : "Daftar akaun untuk anak"}
+          </p>
+        </div>
 
       <div className="flex w-full max-w-sm rounded-2xl bg-biru-lembut p-1 text-base font-bold">
         <button
@@ -209,6 +215,7 @@ export default function FamilyLoginPage() {
       <p className="text-sm text-teks/60">
         Halaman ini untuk anak-anak sahaja. Mak tidak perlu log masuk.
       </p>
+      </div>
     </div>
   );
 }

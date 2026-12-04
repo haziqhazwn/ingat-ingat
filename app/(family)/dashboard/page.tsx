@@ -3,13 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Bell, CheckCircle2, ImageOff, Link2, Loader2, Pencil, RefreshCw, Trash2 } from "lucide-react";
+import BackHomeLink from "@/components/BackHomeLink";
 import SkeletonList from "@/components/SkeletonList";
 import { useToast } from "@/components/Toast";
 import { MEMBER_ID_STORAGE_KEY, type SessionMember } from "@/lib/member-session";
 import { CATEGORY_LABELS, isItemCategory } from "@/lib/items";
 import { daysUntil, formatMalayDate, isOverdue } from "@/lib/utils/dates";
 import { getErrorMessage } from "@/lib/utils/errors";
-import type { ReminderRunSummary } from "@/lib/reminders/check-and-send";
 import type { Item, ItemCategory, ItemStatus } from "@/lib/supabase/types";
 
 type FamilyMemberSummary = {
@@ -69,7 +69,6 @@ export default function FamilyDashboardPage() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
   const [busyItemId, setBusyItemId] = useState<string | null>(null);
-  const [remindersRunning, setRemindersRunning] = useState(false);
   const { showToast } = useToast();
 
   useEffect(() => {
@@ -374,50 +373,6 @@ export default function FamilyDashboardPage() {
     }
   }
 
-  async function runRemindersNow() {
-    setRemindersRunning(true);
-
-    try {
-      const res = await fetch("/api/reminders/run", { method: "POST" });
-      const data = (await res.json()) as {
-        ok?: boolean;
-        summary?: ReminderRunSummary;
-        error?: string;
-      };
-
-      if (!res.ok || !data.ok || !data.summary) {
-        showToast(data.error ?? "Tidak dapat menghantar peringatan.", "error");
-        return;
-      }
-
-      const runSummary = data.summary;
-      showToast(
-        `Peringatan dihantar: ${runSummary.mumRemindersSent} ke Mak, ${runSummary.familyRemindersSent} ke ahli keluarga` +
-          (runSummary.itemsMarkedLewat > 0
-            ? `, ${runSummary.itemsMarkedLewat} item ditanda lewat`
-            : "") +
-          (runSummary.skippedDuplicates > 0
-            ? `, ${runSummary.skippedDuplicates} disahkan (sudah dihantar)`
-            : "") +
-          ".",
-        "success",
-        6000
-      );
-
-      const refreshed = await fetchFamilySummary();
-      if (refreshed.summary) {
-        setSummary(refreshed.summary);
-      }
-    } catch (error) {
-      showToast(
-        getErrorMessage(error, "Tidak dapat menghantar peringatan. Sila cuba lagi."),
-        "error"
-      );
-    } finally {
-      setRemindersRunning(false);
-    }
-  }
-
   async function logout() {
     window.localStorage.removeItem(MEMBER_ID_STORAGE_KEY);
     try {
@@ -430,6 +385,8 @@ export default function FamilyDashboardPage() {
 
   return (
     <div className="flex flex-col gap-6 py-2 pb-8">
+      <BackHomeLink />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-teks">
@@ -513,25 +470,6 @@ export default function FamilyDashboardPage() {
           )}
         </div>
       )}
-
-      <button
-        type="button"
-        onClick={runRemindersNow}
-        disabled={remindersRunning}
-        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-utama text-base font-bold text-white shadow-md transition-colors hover:bg-biru disabled:opacity-60"
-      >
-        {remindersRunning ? (
-          <>
-            <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
-            Menghantar peringatan...
-          </>
-        ) : (
-          <>
-            <Bell className="h-5 w-5" aria-hidden="true" />
-            Hantar peringatan sekarang
-          </>
-        )}
-      </button>
 
       {summary === null ? (
         loadError ? (
