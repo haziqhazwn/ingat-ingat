@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Loader2, Mic, Pencil, Square, X } from "lucide-react";
@@ -37,6 +37,27 @@ export default function VoiceAddPage() {
   const [editing, setEditing] = useState(false);
   const [editDraft, setEditDraft] = useState<EditDraft | null>(null);
   const listeningRef = useRef<MalaySpeechController | null>(null);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flowEpochRef = useRef(0);
+
+  function resetFlow() {
+    flowEpochRef.current += 1;
+    listeningRef.current?.stop();
+    if (savedTimerRef.current) {
+      clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = null;
+    }
+    setPhase("idle");
+    setTranscript("");
+    setDraft(null);
+    setError(null);
+    setEditing(false);
+    setEditDraft(null);
+  }
+
+  useLayoutEffect(() => {
+    return () => resetFlow();
+  }, []);
 
   function startListening() {
     setError(null);
@@ -51,12 +72,17 @@ export default function VoiceAddPage() {
     }
 
     setPhase("listening");
+    const epoch = flowEpochRef.current;
     const controller = listenForMalaySpeech();
     listeningRef.current = controller;
 
     controller.result
-      .then((text) => processTranscript(text))
+      .then((text) => {
+        if (epoch !== flowEpochRef.current) return;
+        void processTranscript(text);
+      })
       .catch((listenError: Error) => {
+        if (epoch !== flowEpochRef.current) return;
         setError(listenError.message);
         setPhase("idle");
       })
@@ -70,6 +96,7 @@ export default function VoiceAddPage() {
   }
 
   async function processTranscript(text: string) {
+    const epoch = flowEpochRef.current;
     setTranscript(text);
     setPhase("analyzing");
 
@@ -80,6 +107,8 @@ export default function VoiceAddPage() {
         body: JSON.stringify({ text }),
       });
       const data = (await res.json()) as VoiceItemDraft | { error: string };
+
+      if (epoch !== flowEpochRef.current) return;
 
       if (!res.ok || "error" in data) {
         setError(
@@ -94,6 +123,7 @@ export default function VoiceAddPage() {
       setDraft(data);
       setPhase("confirm");
     } catch (error) {
+      if (epoch !== flowEpochRef.current) return;
       setError(
         getErrorMessage(error, t("voice_error"))
       );
@@ -142,6 +172,7 @@ export default function VoiceAddPage() {
     if (!draft) return;
     setPhase("saving");
     setError(null);
+    const epoch = flowEpochRef.current;
 
     try {
       const res = await fetch("/api/items", {
@@ -158,6 +189,8 @@ export default function VoiceAddPage() {
       });
       const data = (await res.json()) as { item?: unknown; error?: string };
 
+      if (epoch !== flowEpochRef.current) return;
+
       if (!res.ok || !data.item) {
         setError(data.error ?? t("save_error"));
         setPhase("confirm");
@@ -165,8 +198,9 @@ export default function VoiceAddPage() {
       }
 
       setPhase("saved");
-      setTimeout(() => router.push("/list"), 1500);
+      savedTimerRef.current = setTimeout(() => router.push("/list"), 1500);
     } catch (error) {
+      if (epoch !== flowEpochRef.current) return;
       setError(getErrorMessage(error, t("save_error")));
       setPhase("confirm");
     }

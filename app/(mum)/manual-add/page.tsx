@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Check, Loader2 } from "lucide-react";
@@ -37,11 +37,34 @@ export default function ManualAddPage() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flowEpochRef = useRef(0);
+
+  function resetFlow() {
+    flowEpochRef.current += 1;
+    if (savedTimerRef.current) {
+      clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = null;
+    }
+    setTitle("");
+    setCategory("bil_utiliti");
+    setAmount("");
+    setDueDate("");
+    setRecurrence("");
+    setBusy(false);
+    setError(null);
+    setSaved(false);
+  }
+
+  useLayoutEffect(() => {
+    return () => resetFlow();
+  }, []);
 
   async function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setBusy(true);
     setError(null);
+    const epoch = flowEpochRef.current;
 
     const parsedAmount = amount.trim() === "" ? null : Number(amount);
 
@@ -63,14 +86,17 @@ export default function ManualAddPage() {
       });
       const data = (await res.json()) as { item?: unknown; error?: string };
 
+      if (epoch !== flowEpochRef.current) return;
+
       if (!res.ok || !data.item) {
         setError(data.error ?? t("save_error"));
         return;
       }
 
       setSaved(true);
-      setTimeout(() => router.push("/list"), 1500);
+      savedTimerRef.current = setTimeout(() => router.push("/list"), 1500);
     } catch (error) {
+      if (epoch !== flowEpochRef.current) return;
       setError(getErrorMessage(error, t("save_error")));
     } finally {
       setBusy(false);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, Calendar, Camera, FileText, Loader2, Mic, Pencil, Send } from "lucide-react";
@@ -39,6 +39,14 @@ export default function MumHomePage() {
   const [telegramLoading, setTelegramLoading] = useState(true);
   const [makTelegram, setMakTelegram] = useState<MumTelegramStatus | null>(null);
   const greeting = useGreeting(lang === "bm" ? "ms" : "en");
+
+  useLayoutEffect(() => {
+    return () => {
+      setSheetOpen(false);
+      setDragOver(false);
+      setError(null);
+    };
+  }, []);
 
   useEffect(() => {
     let cancelled = false;

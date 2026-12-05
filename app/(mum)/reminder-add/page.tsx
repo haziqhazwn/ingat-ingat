@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -49,6 +49,33 @@ export default function ReminderAddPage() {
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
   const listeningRef = useRef<MalaySpeechController | null>(null);
+  const savedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const flowEpochRef = useRef(0);
+
+  function resetFlow() {
+    flowEpochRef.current += 1;
+    listeningRef.current?.stop();
+    if (savedTimerRef.current) {
+      clearTimeout(savedTimerRef.current);
+      savedTimerRef.current = null;
+    }
+    setMode("choose");
+    setVoicePhase("idle");
+    setTranscript("");
+    setDraft(null);
+    setEditing(false);
+    setEditTitle("");
+    setEditDate("");
+    setTitle("");
+    setDate("");
+    setBusy(false);
+    setError(null);
+    setSaved(false);
+  }
+
+  useLayoutEffect(() => {
+    return () => resetFlow();
+  }, []);
 
   function startListening() {
     setError(null);
@@ -62,12 +89,17 @@ export default function ReminderAddPage() {
     }
 
     setVoicePhase("listening");
+    const epoch = flowEpochRef.current;
     const controller = listenForMalaySpeech();
     listeningRef.current = controller;
 
     controller.result
-      .then((text) => processTranscript(text))
+      .then((text) => {
+        if (epoch !== flowEpochRef.current) return;
+        void processTranscript(text);
+      })
       .catch((listenError: Error) => {
+        if (epoch !== flowEpochRef.current) return;
         setError(listenError.message);
         setVoicePhase("idle");
       })
@@ -81,6 +113,7 @@ export default function ReminderAddPage() {
   }
 
   async function processTranscript(text: string) {
+    const epoch = flowEpochRef.current;
     setTranscript(text);
     setVoicePhase("analyzing");
 
@@ -91,6 +124,8 @@ export default function ReminderAddPage() {
         body: JSON.stringify({ text }),
       });
       const data = (await res.json()) as ReminderVoiceDraft | { error: string };
+
+      if (epoch !== flowEpochRef.current) return;
 
       if (!res.ok || "error" in data) {
         setError("error" in data ? data.error : t("voice_error"));
@@ -103,6 +138,7 @@ export default function ReminderAddPage() {
       setEditDate(data.date ?? "");
       setVoicePhase("confirm");
     } catch (error) {
+      if (epoch !== flowEpochRef.current) return;
       setError(getErrorMessage(error, t("voice_error")));
       setVoicePhase("idle");
     }
@@ -135,6 +171,7 @@ export default function ReminderAddPage() {
 
     setBusy(true);
     setError(null);
+    const epoch = flowEpochRef.current;
 
     try {
       const res = await fetch("/api/reminders", {
@@ -150,14 +187,17 @@ export default function ReminderAddPage() {
         error?: string;
       };
 
+      if (epoch !== flowEpochRef.current) return;
+
       if (!res.ok || !data.reminder) {
         setError(data.error ?? t("save_error"));
         return;
       }
 
       setSaved(true);
-      setTimeout(() => router.push("/reminders"), 1500);
+      savedTimerRef.current = setTimeout(() => router.push("/reminders"), 1500);
     } catch (error) {
+      if (epoch !== flowEpochRef.current) return;
       setError(getErrorMessage(error, t("save_error")));
     } finally {
       setBusy(false);
