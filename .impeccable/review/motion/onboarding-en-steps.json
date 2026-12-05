@@ -1,0 +1,11 @@
+[
+  {"click": ".paid-overlay div.max-w-sm button:nth-of-type(2)"},
+  {"wait": 500},
+  {"click": ".paid-overlay div.max-w-sm button"},
+  {"wait": 500},
+  {"click": ".paid-overlay div.max-w-sm button"},
+  {"wait": 500},
+  {"click": ".paid-overlay div.max-w-sm button"},
+  {"wait": 500},
+  {"click": ".paid-overlay div.max-w-sm button"}
+]
