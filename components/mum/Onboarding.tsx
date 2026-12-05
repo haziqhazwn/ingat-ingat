@@ -10,6 +10,7 @@ import {
   Volume2,
 } from "lucide-react";
 import { useLanguage, type Language, type TranslationKey } from "@/lib/i18n";
+import AnimatedBackground from "@/components/onboarding/AnimatedBackground";
 
 const ONBOARDING_KEY = "ingat:onboarding-done";
 
@@ -90,6 +91,7 @@ export default function Onboarding() {
 
   return (
     <div className="paid-overlay fixed inset-0 z-40 flex flex-col bg-krim px-6 pt-10 pb-[calc(2.5rem+env(safe-area-inset-bottom))]">
+      <AnimatedBackground />
       {showSkip && (
         <button
           type="button"

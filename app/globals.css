@@ -258,6 +258,70 @@ a {
   animation: playing-pulse 1.5s ease-in-out infinite;
 }
 
+/* 7. Onboarding background: soft drifting gradient blobs (transform/opacity only) */
+.blob {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+}
+
+.blob-1 {
+  top: -12%;
+  left: -18%;
+  width: 26rem;
+  height: 26rem;
+  background: radial-gradient(closest-side, var(--color-biru), transparent 70%);
+  opacity: 0.35;
+  animation: blob-drift-1 26s var(--ease-in-out) -6s infinite alternate;
+}
+
+.blob-2 {
+  bottom: -20%;
+  right: -15%;
+  width: 30rem;
+  height: 30rem;
+  background: radial-gradient(closest-side, var(--color-hijau), transparent 70%);
+  opacity: 0.3;
+  animation: blob-drift-2 34s var(--ease-in-out) -14s infinite alternate;
+}
+
+.blob-3 {
+  top: 28%;
+  left: 52%;
+  width: 22rem;
+  height: 22rem;
+  background: radial-gradient(closest-side, var(--color-utama), transparent 70%);
+  opacity: 0.25;
+  animation: blob-drift-3 22s var(--ease-in-out) -3s infinite alternate;
+}
+
+@keyframes blob-drift-1 {
+  from {
+    transform: translate(0, 0) scale(1);
+  }
+  to {
+    transform: translate(5rem, 4rem) scale(1.18);
+  }
+}
+
+@keyframes blob-drift-2 {
+  from {
+    transform: translate(0, 0) scale(1.12);
+  }
+  to {
+    transform: translate(-6rem, -3rem) scale(0.94);
+  }
+}
+
+@keyframes blob-drift-3 {
+  from {
+    transform: translate(0, 0) scale(0.92);
+  }
+  to {
+    transform: translate(-4rem, 5rem) scale(1.12);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .paid-overlay,
   .paid-panel,
@@ -268,7 +332,10 @@ a {
   .step-swap,
   .badge-confirm,
   .playing-pulse,
-  .section-in {
+  .section-in,
+  .blob-1,
+  .blob-2,
+  .blob-3 {
     animation: none;
   }
 
