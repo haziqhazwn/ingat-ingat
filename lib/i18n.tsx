@@ -97,7 +97,7 @@ const bm = {
   connect_telegram_mak: "Sambung Telegram untuk Mak",
   open_telegram: "Buka Telegram",
   open_telegram_instruction:
-    "Tekan link ini untuk buka Telegram, kemudian tekan Start.",
+    "Khas untuk telefon Mak sahaja. Bot ini akan menghantar peringatan bil dan lain lain terus ke Telegram Mak. (Tekan butang di atas, kemudian tekan Start).",
   reconnect_instruction:
     "Tekan link ini untuk buka Telegram dan sambung semula.",
   telegram_connected: "Telegram disambungkan",
@@ -372,7 +372,7 @@ const en: Record<TranslationKey, string> = {
   connect_telegram_mak: "Connect Telegram for Mak",
   open_telegram: "Open Telegram",
   open_telegram_instruction:
-    "Tap this link to open Telegram, then press Start.",
+    "For Mak's phone only. This bot will send bill reminders and more straight to Mak's Telegram. (Tap the button above, then press Start).",
   reconnect_instruction:
     "Tap this link to open Telegram and reconnect.",
   telegram_connected: "Telegram connected",
