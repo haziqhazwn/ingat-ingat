@@ -34,7 +34,7 @@ type ToastContextValue = {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
-const TOAST_EXIT_MS = 180;
+const TOAST_EXIT_MS = 200;
 
 export function useToast(): ToastContextValue {
   const context = useContext(ToastContext);
@@ -89,7 +89,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4"
+        className="pointer-events-none fixed inset-x-0 top-0 z-50 flex flex-col items-center gap-2 px-4 pt-[calc(0.5rem+env(safe-area-inset-top))]"
       >
         {toasts.map((toast) => (
           <div

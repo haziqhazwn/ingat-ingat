@@ -127,7 +127,7 @@ export default function MumHomePage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-10 py-6">
+    <div className="content-in flex flex-1 flex-col gap-10 py-6">
       <Onboarding />
 
       <div className="space-y-2 text-center">
@@ -160,10 +160,10 @@ export default function MumHomePage() {
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className={`flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-tua px-6 text-2xl font-bold text-white shadow-lg shadow-hijau-tua/30 transition duration-150 hover:bg-hijau-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
+            className={`press flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-tua px-6 text-2xl font-bold text-white shadow-lg shadow-hijau-tua/30 hover:bg-hijau-tua/90 ${FOCUS_RING}`}
           >
             <Camera className="h-10 w-10" aria-hidden="true" />
-            {t("take_photo")}
+            <span>{t("take_photo")}</span>
           </button>
         )}
 

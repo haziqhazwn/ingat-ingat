@@ -174,7 +174,7 @@ export default function VoiceAddPage() {
 
   if (phase === "saved") {
     return (
-      <div className="flex flex-1 flex-col items-center justify-center gap-6 py-16 text-center">
+      <div className="content-in flex flex-1 flex-col items-center justify-center gap-6 py-16 text-center">
         <div className="flex h-24 w-24 items-center justify-center rounded-full bg-hijau-tua text-white shadow-lg">
           <Check className="h-12 w-12" aria-hidden="true" />
         </div>
@@ -186,7 +186,7 @@ export default function VoiceAddPage() {
 
   if ((phase === "confirm" || phase === "saving") && draft) {
     return (
-      <div className="flex flex-col gap-8 py-2 pb-8">
+      <div className="content-in flex flex-col gap-8 py-2 pb-8">
         <h1 className="text-3xl font-bold text-teks">
           {t("heard_check_title")}
         </h1>
@@ -447,7 +447,7 @@ export default function VoiceAddPage() {
   }
 
   return (
-    <div className="flex flex-1 flex-col gap-8 py-4 pb-8">
+    <div className="content-in flex flex-1 flex-col gap-8 py-4 pb-8">
       <h1 className="text-3xl font-bold text-teks">{t("voice_add")}</h1>
 
       <div className="space-y-3 rounded-3xl bg-biru-lembut p-6 text-center">

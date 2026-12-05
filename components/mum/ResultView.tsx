@@ -217,7 +217,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   }
 
   return (
-    <div className="flex flex-col gap-8 pb-8">
+    <div className="content-in flex flex-col gap-8 pb-8">
       <h1 className="text-3xl font-bold text-teks">{t("letter_summary")}</h1>
 
       {photo && (
@@ -456,7 +456,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
               </>
             ) : speech.state === "speaking" ? (
               <>
-                <Square className="h-6 w-6 animate-pulse" aria-hidden="true" />
+                <Square className="playing-pulse h-6 w-6" aria-hidden="true" />
                 {t("stop")}
               </>
             ) : (

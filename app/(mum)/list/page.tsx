@@ -165,7 +165,7 @@ export default function ListPage() {
   const hasOverdue = groups.some((group) => group.key === "lewat");
 
   return (
-    <div className="flex flex-1 flex-col gap-8 py-2 pb-8">
+    <div className="content-in flex flex-1 flex-col gap-8 py-2 pb-8">
       <h1 className="text-3xl font-bold text-teks">{t("list_title")}</h1>
 
       {speech.error && (
@@ -188,7 +188,7 @@ export default function ListPage() {
             </p>
           )}
 
-          <div className="content-in space-y-10">
+          <div className="space-y-10">
             {groups.map((group) => (
               <section key={group.key}>
                 <h2
@@ -204,7 +204,7 @@ export default function ListPage() {
                 </h2>
 
                 <ul className="space-y-4">
-                  {group.items.map((item) => {
+                  {group.items.map((item, index) => {
                     const Icon =
                       CATEGORY_ICONS[item.category as ItemCategory] ?? Inbox;
                     const isPaid = item.status === "sudah_bayar";
@@ -241,7 +241,12 @@ export default function ListPage() {
                     return (
                       <li
                         key={item.id}
-                        className={`${
+                        style={
+                          {
+                            "--stagger": Math.min(index, 10),
+                          } as React.CSSProperties
+                        }
+                        className={`bill-card ${
                           isPaid && item.id === justPaidId
                             ? "paid-card-in"
                             : ""
@@ -294,12 +299,18 @@ export default function ListPage() {
                                 </span>
                               )}
                               <span
-                                className={`rounded-full px-3 py-0.5 text-base font-bold ${badgeClass} ${
+                                className={`bill-badge inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-base font-bold ${badgeClass} ${
                                   isPaid && item.id === justPaidId
-                                    ? "paid-check"
+                                    ? "badge-confirm"
                                     : ""
                                 }`}
                               >
+                                {isPaid && (
+                                  <Check
+                                    className="bill-badge-check h-4 w-4"
+                                    aria-hidden="true"
+                                  />
+                                )}
                                 {badgeText}
                               </span>
                             </div>
@@ -332,9 +343,9 @@ export default function ListPage() {
                               className="h-5 w-5 animate-spin"
                               aria-hidden="true"
                             />
-                          ) : isSpeakingThis ? (
+                           ) : isSpeakingThis ? (
                             <Square
-                              className="h-4 w-4 fill-current"
+                              className="playing-pulse h-4 w-4 fill-current"
                               aria-hidden="true"
                             />
                           ) : (

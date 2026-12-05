@@ -18,7 +18,8 @@
   --color-hijau-tua: #357a45;
   --color-utama: #4a9bb8;
   --color-teks: #3d4f58;
-  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
 }
 
 @theme inline {
@@ -136,6 +137,7 @@ a {
   animation: step-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* 4. Toasts: slide down from the top, exit back up faster */
 .toast {
   transition:
     opacity 250ms var(--ease-out),
@@ -145,15 +147,15 @@ a {
 @starting-style {
   .toast {
     opacity: 0;
-    translate: 0 0.75rem;
+    translate: 0 -100%;
   }
 }
 
 .toast-leaving {
   opacity: 0;
-  translate: 0 0.5rem;
+  translate: 0 -100%;
   pointer-events: none;
-  transition-duration: 180ms;
+  transition-duration: 200ms;
 }
 
 .content-in {
@@ -166,6 +168,84 @@ a {
   }
 }
 
+/* 1. Physical press: scale down + content blurs while held */
+.press {
+  transition:
+    transform 160ms var(--ease-out),
+    background-color 160ms var(--ease-out);
+}
+
+.press > * {
+  transition: filter 160ms var(--ease-out);
+}
+
+.press:active {
+  transform: scale(0.97);
+}
+
+.press:active > * {
+  filter: blur(1.5px);
+}
+
+/* 2. "Sudah bayar" badge: color morph + confirm pulse + check draw-in */
+.bill-badge {
+  transition:
+    background-color 250ms var(--ease-in-out),
+    color 250ms var(--ease-in-out),
+    box-shadow 250ms var(--ease-in-out);
+}
+
+@keyframes badge-confirm-pulse {
+  0% {
+    transform: scale(1);
+  }
+  40% {
+    transform: scale(0.97);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.badge-confirm {
+  animation: badge-confirm-pulse 320ms var(--ease-in-out);
+}
+
+.bill-badge-check path {
+  animation: paid-check-draw 300ms 150ms var(--ease-out) both;
+}
+
+/* 3. Bill card: staggered entry + smooth status color morph */
+.bill-card {
+  transition:
+    opacity 250ms var(--ease-out) calc(var(--stagger, 0) * 40ms),
+    translate 250ms var(--ease-out) calc(var(--stagger, 0) * 40ms),
+    background-color 250ms var(--ease-in-out),
+    border-color 250ms var(--ease-in-out);
+}
+
+@starting-style {
+  .bill-card {
+    opacity: 0;
+    translate: 0 8px;
+  }
+}
+
+/* 6. Listen button: icon opacity pulse while speaking */
+@keyframes playing-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.6;
+  }
+}
+
+.playing-pulse {
+  animation: playing-pulse 1.5s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .paid-overlay,
   .paid-panel,
@@ -173,8 +253,18 @@ a {
   .paid-check-mark path,
   .paid-card-in,
   .zoom-image,
-  .step-swap {
+  .step-swap,
+  .badge-confirm,
+  .playing-pulse {
     animation: none;
+  }
+
+  .bill-badge-check path {
+    animation: none;
+  }
+
+  .bill-card {
+    transition: none;
   }
 
   .toast {
