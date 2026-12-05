@@ -1020,7 +1020,7 @@ function ItemCard({
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {!isPaid && (
           <ActionButton onClick={onMarkPaid} tone="hijau" disabled={busy}>
-            <Check className="h-4 w-4" aria-hidden="true" />{t("paid")}
+            <Check className="h-4 w-4" aria-hidden="true" />{t("pay_for_mak")}
           </ActionButton>
         )}
         {!isPaid && (
