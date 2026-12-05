@@ -21,3 +21,59 @@ body {
   background: var(--color-krim);
   color: var(--color-teks);
 }
+
+@keyframes paid-overlay-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes paid-panel-in {
+  from {
+    opacity: 0;
+    transform: scale(0.96) translateY(0.5rem);
+  }
+}
+
+@keyframes paid-check-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+
+@keyframes paid-check-draw {
+  from {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 24;
+  }
+  to {
+    stroke-dasharray: 24;
+    stroke-dashoffset: 0;
+  }
+}
+
+.paid-overlay {
+  animation: paid-overlay-in 0.2s ease-out both;
+}
+
+.paid-panel {
+  animation: paid-panel-in 0.3s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.paid-check {
+  animation: paid-check-pop 0.45s 0.1s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.paid-check-mark path {
+  animation: paid-check-draw 0.35s 0.25s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .paid-overlay,
+  .paid-panel,
+  .paid-check,
+  .paid-check-mark path {
+    animation: none;
+  }
+}

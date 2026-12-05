@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Bell, Check, CheckCircle2, ImageOff, Link2, Loader2, Pencil, Plus, RefreshCw, Trash2 } from "lucide-react";
+import { AlertTriangle, Bell, Check, CheckCircle2, ImageOff, Link2, Loader2, Pencil, Plus, RefreshCw, Send, Trash2 } from "lucide-react";
 import BackHomeLink from "@/components/BackHomeLink";
 import SkeletonList from "@/components/SkeletonList";
 import { useToast } from "@/components/Toast";
@@ -749,6 +749,7 @@ function PaidConfirmDialog({
   onCancel: () => void;
 }) {
   const { t } = useLanguage();
+  useEscape(!busy, onCancel);
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
@@ -807,6 +808,7 @@ function ConfirmDialog({
   onCancel: () => void;
 }) {
   const { t } = useLanguage();
+  useEscape(!busy, onCancel);
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
@@ -847,6 +849,17 @@ function ConfirmDialog({
   );
 }
 
+function useEscape(active: boolean, onEscape: () => void) {
+  useEffect(() => {
+    if (!active) return;
+    function onKey(event: KeyboardEvent) {
+      if (event.key === "Escape") onEscape();
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [active, onEscape]);
+}
+
 function PaidSuccessDialog({
   item,
   warning,
@@ -857,41 +870,75 @@ function PaidSuccessDialog({
   onClose: () => void;
 }) {
   const { t } = useLanguage();
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+
+  useEscape(true, onClose);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+  }, []);
+
+  const body = t("paid_dialog_text", { title: item.title });
+  const bodyParts = item.title ? body.split(item.title) : [body];
+
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
+      className="paid-overlay fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="paid-success-title"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-sm space-y-5 rounded-3xl bg-white p-6 text-center shadow-xl ring-1 ring-biru/10"
+        className="paid-panel w-full max-w-sm rounded-3xl bg-white p-6 text-center shadow-xl ring-1 ring-biru/10"
         onClick={(event) => event.stopPropagation()}
       >
-        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-hijau-lembut">
-          <CheckCircle2 className="h-10 w-10 text-hijau-tua" aria-hidden="true" />
-        </span>
-        <h2 id="paid-success-title" className="text-xl font-bold text-teks">
+        <div className="paid-check mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-hijau-lembut ring-1 ring-hijau/30">
+          <Check
+            strokeWidth={3}
+            className="paid-check-mark h-8 w-8 text-hijau-tua"
+            aria-hidden="true"
+          />
+        </div>
+        <h2 id="paid-success-title" className="mt-5 text-2xl font-bold text-teks">
           {t("paid_dialog_title")}
         </h2>
-        <p className="text-lg leading-relaxed text-teks/80">
-          {t("paid_dialog_text", { title: item.title })}
+        <p className="mt-2 text-lg leading-relaxed text-teks/80">
+          {bodyParts.map((part, index) => (
+            <span key={index}>
+              {index > 0 && (
+                <span className="font-bold text-teks">{item.title}</span>
+              )}
+              {part}
+            </span>
+          ))}
         </p>
         {warning ? (
-          <p className="rounded-2xl bg-amber-50 px-4 py-3 text-left text-base text-amber-900 ring-1 ring-amber-300">
-            {warning}
-          </p>
+          <div className="mt-5 flex items-start gap-3 rounded-2xl bg-amber-50 px-4 py-3 text-left ring-1 ring-amber-300">
+            <AlertTriangle
+              className="mt-0.5 h-5 w-5 shrink-0 text-amber-700"
+              aria-hidden="true"
+            />
+            <p className="text-base leading-snug text-amber-900">{warning}</p>
+          </div>
         ) : (
-          <p className="text-base text-teks/60">
-            {t("paid_dialog_note")}
-          </p>
+          <div className="mt-5 flex items-start gap-3 rounded-2xl bg-hijau-lembut px-4 py-3 text-left ring-1 ring-hijau/30">
+            <Send
+              className="mt-0.5 h-5 w-5 shrink-0 text-hijau-tua"
+              aria-hidden="true"
+            />
+            <p className="text-base font-semibold leading-snug text-hijau-tua">
+              {t("paid_dialog_note")}
+            </p>
+          </div>
         )}
         <button
+          ref={closeRef}
           type="button"
           onClick={onClose}
-          className="h-12 w-full rounded-2xl bg-biru-tua text-lg font-bold text-white shadow-md transition-colors hover:bg-biru/80"
-        >{t("close")}
+          className="mt-6 h-12 w-full rounded-2xl bg-biru-tua text-lg font-bold text-white shadow-md transition-colors hover:bg-biru/80"
+        >
+          {t("close")}
         </button>
       </div>
     </div>
