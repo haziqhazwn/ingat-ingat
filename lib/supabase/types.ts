@@ -182,21 +182,21 @@ export type Database = {
           id: string;
           reminder_id: string;
           member_id: string | null;
-          reminder_type: string;
+          notification_type: string;
           sent_at: string;
         };
         Insert: {
           id?: string;
           reminder_id: string;
           member_id?: string | null;
-          reminder_type: string;
+          notification_type: string;
           sent_at?: string;
         };
         Update: {
           id?: string;
           reminder_id?: string;
           member_id?: string | null;
-          reminder_type?: string;
+          notification_type?: string;
           sent_at?: string;
         };
         Relationships: [

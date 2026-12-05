@@ -2,9 +2,11 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Bell, Check, CheckCircle2, ImageOff, Link2, Loader2, Pencil, Plus, RefreshCw, Send, Trash2 } from "lucide-react";
+import { AlertTriangle, Bell, Calendar, Check, CheckCircle2, ImageOff, Link2, Loader2, Pencil, Plus, RefreshCw, Receipt, Send, Trash2, User } from "lucide-react";
 import BackHomeLink from "@/components/BackHomeLink";
 import SkeletonList from "@/components/SkeletonList";
+import FamilyNav from "@/components/family/FamilyNav";
+import MakReminders from "@/components/family/MakReminders";
 import TelegramConnectDialog, {
   type ConnectTarget,
 } from "@/components/family/TelegramConnectDialog";
@@ -14,7 +16,7 @@ import { categoryLabel, isItemCategory, ITEM_CATEGORIES } from "@/lib/items";
 import { useLanguage } from "@/lib/i18n";
 import { daysUntil, formatMalayDateShort, isOverdue } from "@/lib/utils/dates";
 import { getErrorMessage } from "@/lib/utils/errors";
-import type { Item, ItemCategory, ItemStatus } from "@/lib/supabase/types";
+import type { Item, ItemCategory, ItemStatus, Reminder } from "@/lib/supabase/types";
 
 type FamilyMemberSummary = {
   id: string;
@@ -92,6 +94,8 @@ export default function FamilyDashboardPage() {
   const [connectTarget, setConnectTarget] = useState<ConnectTarget | null>(
     null
   );
+  const [activeTab, setActiveTab] = useState<"bil" | "peringatan">("bil");
+  const [reminderCount, setReminderCount] = useState<number | null>(null);
   const autoOpenCheckedRef = useRef(false);
   const { t } = useLanguage();
   const { showToast } = useToast();
@@ -118,6 +122,24 @@ export default function FamilyDashboardPage() {
           return;
         }
         setMe(member);
+        void fetch("/api/reminders/family")
+          .then(async (res) => {
+            if (!res.ok) return null;
+            const data = (await res.json()) as { reminders?: Reminder[] };
+            return data.reminders ?? null;
+          })
+          .then((reminders) => {
+            if (cancelled) return;
+            setReminderCount(
+              reminders
+                ? reminders.filter((reminder) => reminder.status === "aktif")
+                    .length
+                : null
+            );
+          })
+          .catch(() => {
+            if (!cancelled) setReminderCount(null);
+          });
         return fetchFamilySummary().then((result) => {
           if (cancelled) return;
           if (result.summary) {
@@ -241,7 +263,13 @@ export default function FamilyDashboardPage() {
       nextDueValue =
         days === 0 ? t("today") : t("days_left", { days });
     }
-    return { hasUnpaid: unpaid.length > 0, overdueCount, outstanding, nextDueValue };
+    return {
+      hasUnpaid: unpaid.length > 0,
+      unpaidCount: unpaid.length,
+      overdueCount,
+      outstanding,
+      nextDueValue,
+    };
   }, [summary, t]);
 
   const sections = useMemo<ItemSection[]>(() => {
@@ -557,6 +585,96 @@ export default function FamilyDashboardPage() {
         </nav>
       </div>
 
+      <FamilyNav />
+
+      {summary !== null && mumMember && (
+        <div className="rounded-2xl border-2 border-biru/30 bg-white p-5 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-4">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-biru-lembut text-biru-tua">
+                <User className="h-7 w-7" aria-hidden="true" />
+              </span>
+              <div>
+                <p className="text-xl font-bold text-teks">{mumName}</p>
+                {mumMember.telegram_chat_id !== null ? (
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-hijau-tua">
+                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
+                    {t("telegram_connected")}
+                  </p>
+                ) : (
+                  <p className="flex items-center gap-1.5 text-sm font-semibold text-teks/70">
+                    <Link2 className="h-4 w-4" aria-hidden="true" />
+                    {t("telegram_not_connected")}
+                  </p>
+                )}
+              </div>
+            </div>
+            {mumMember.telegram_chat_id === null && (
+              <button
+                type="button"
+                onClick={() => setConnectTarget(mumMember)}
+                className="flex h-10 items-center gap-2 rounded-xl bg-hijau-tua px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hijau-tua/90"
+              >
+                <Link2 className="h-4 w-4" aria-hidden="true" />
+                {t("connect_telegram")}
+              </button>
+            )}
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="flex items-center gap-3 rounded-2xl bg-amber-50 px-4 py-3 ring-1 ring-amber-200">
+              <Receipt className="h-6 w-6 shrink-0 text-amber-700" aria-hidden="true" />
+              <p className="text-sm font-bold text-amber-900">
+                {t("stats_bills_unpaid", { count: stats.unpaidCount })}
+              </p>
+            </div>
+            <div className="flex items-center gap-3 rounded-2xl bg-biru-lembut px-4 py-3 ring-1 ring-biru/20">
+              <Calendar className="h-6 w-6 shrink-0 text-biru-tua" aria-hidden="true" />
+              <p className="text-sm font-bold text-biru-tua">
+                {reminderCount !== null
+                  ? t("stats_reminders_active", { count: reminderCount })
+                  : t("loading")}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <div
+        role="tablist"
+        aria-label={t("family_title")}
+        className="grid grid-cols-2 gap-2 rounded-2xl border-2 border-biru/20 bg-white p-2 shadow-sm"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "bil"}
+          onClick={() => setActiveTab("bil")}
+          className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors sm:text-base ${
+            activeTab === "bil"
+              ? "bg-biru-tua text-white shadow-sm"
+              : "text-teks/70 hover:bg-biru-lembut"
+          }`}
+        >
+          <Receipt className="h-5 w-5" aria-hidden="true" />
+          {t("bills_tab")}
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={activeTab === "peringatan"}
+          onClick={() => setActiveTab("peringatan")}
+          className={`flex min-h-12 items-center justify-center gap-2 rounded-xl px-4 text-sm font-bold transition-colors sm:text-base ${
+            activeTab === "peringatan"
+              ? "bg-biru-tua text-white shadow-sm"
+              : "text-teks/70 hover:bg-biru-lembut"
+          }`}
+        >
+          <Bell className="h-5 w-5" aria-hidden="true" />
+          {t("reminders_tab")}
+        </button>
+      </div>
+
       {summary !== null && (
         <div className="flex flex-wrap items-center gap-2">
           {stats.hasUnpaid ? (
@@ -661,7 +779,11 @@ export default function FamilyDashboardPage() {
         </div>
       )}
 
-      {summary === null ? (
+      {activeTab === "peringatan" ? (
+        <div className="content-in">
+          <MakReminders onActiveCountChange={setReminderCount} />
+        </div>
+      ) : summary === null ? (
         loadError ? (
           <div className="flex flex-wrap items-center gap-3">
             <p className="text-lg text-teks/70">{loadError}</p>

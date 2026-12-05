@@ -168,6 +168,22 @@ a {
   }
 }
 
+/* 5. Home sections: gentle staggered rise on page load */
+@keyframes section-in {
+  from {
+    opacity: 0;
+    translate: 0 12px;
+  }
+}
+
+.section-in {
+  animation: section-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.section-in-delay {
+  animation-delay: 0.09s;
+}
+
 /* 1. Physical press: scale down + content blurs while held */
 .press {
   transition:
@@ -255,7 +271,8 @@ a {
   .zoom-image,
   .step-swap,
   .badge-confirm,
-  .playing-pulse {
+  .playing-pulse,
+  .section-in {
     animation: none;
   }
 

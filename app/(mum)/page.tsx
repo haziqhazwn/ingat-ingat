@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Bell, Calendar, Camera, Loader2, Mic, Pencil, Send } from "lucide-react";
+import { Bell, Calendar, Camera, FileText, Loader2, Mic, Pencil, Send } from "lucide-react";
 import InstallPrompt from "@/components/mum/InstallPrompt";
 import Onboarding from "@/components/mum/Onboarding";
 import { useLanguage, type TranslationKey } from "@/lib/i18n";
@@ -147,110 +147,146 @@ export default function MumHomePage() {
         onChange={handleFileChange}
       />
 
-      <div className="space-y-4">
-        {analyzing ? (
-          <div
-            aria-live="polite"
-            className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-lembut px-6 text-2xl font-bold text-hijau-tua"
-          >
-            <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
-            {t("reading_letter")}
+      <div className="space-y-6">
+        <section
+          aria-labelledby="section-bills"
+          className="section-in rounded-3xl bg-white p-5 shadow-sm ring-1 ring-biru/10"
+        >
+          <div className="mb-4 flex items-center gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-hijau-lembut text-hijau-tua">
+              <FileText className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <h2
+              id="section-bills"
+              className="text-xl font-bold tracking-tight text-teks"
+            >
+              {t("section_bills")}
+            </h2>
           </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className={`press flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-tua px-6 text-2xl font-bold text-white shadow-lg shadow-hijau-tua/30 hover:bg-hijau-tua/90 ${FOCUS_RING}`}
+
+          <div className="space-y-3">
+            {analyzing ? (
+              <div
+                aria-live="polite"
+                className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-lembut px-6 text-2xl font-bold text-hijau-tua"
+              >
+                <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
+                {t("reading_letter")}
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => fileInputRef.current?.click()}
+                className={`press flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-tua px-6 text-2xl font-bold text-white shadow-lg shadow-hijau-tua/30 hover:bg-hijau-tua/90 ${FOCUS_RING}`}
+              >
+                <Camera className="h-10 w-10" aria-hidden="true" />
+                <span>{t("take_photo")}</span>
+              </button>
+            )}
+
+            <Link
+              href="/voice-add"
+              className={`flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-biru-lembut/60 px-6 text-lg font-medium text-teks ring-1 ring-teks/15 transition duration-150 hover:bg-biru-lembut active:scale-[0.97] ${FOCUS_RING}`}
+            >
+              <Mic className="h-7 w-7 text-biru-tua" aria-hidden="true" />
+              {t("voice_add")}
+            </Link>
+
+            <Link
+              href="/manual-add"
+              className={`flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-biru-lembut/60 px-6 text-lg font-medium text-teks ring-1 ring-teks/15 transition duration-150 hover:bg-biru-lembut active:scale-[0.97] ${FOCUS_RING}`}
+            >
+              <Pencil className="h-7 w-7 text-biru-tua" aria-hidden="true" />
+              {t("manual_add")}
+            </Link>
+          </div>
+
+          <Link
+            href="/list"
+            className={`mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl px-6 text-lg font-semibold text-teks underline-offset-4 transition duration-150 hover:underline active:scale-[0.97] ${FOCUS_RING}`}
           >
-            <Camera className="h-10 w-10" aria-hidden="true" />
-            <span>{t("take_photo")}</span>
-          </button>
-        )}
+            {t("view_bills")}
+          </Link>
+        </section>
 
-        <Link
-          href="/voice-add"
-          className={`flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-white px-6 text-lg font-medium text-teks ring-1 ring-teks/20 transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
+        {itemsLoading ? (
+          <div
+            className="section-in min-h-[11rem] animate-pulse space-y-3 rounded-3xl bg-white/60 p-6 ring-1 ring-biru/10"
+            aria-hidden="true"
+          >
+            <div className="h-5 w-32 rounded-full bg-biru/25" />
+            <div className="h-8 w-3/5 rounded-full bg-biru/25" />
+            <div className="h-6 w-2/5 rounded-full bg-biru/25" />
+          </div>
+        ) : nextItem ? (
+          <div className="section-in flex min-h-[11rem] items-start gap-4 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-biru/10">
+            <Calendar
+              className="mt-1 h-8 w-8 shrink-0 text-biru-tua"
+              aria-hidden="true"
+            />
+            <div className="min-w-0 space-y-1">
+              <p className="text-lg font-semibold text-biru-tua">
+                {t("next_bill")}
+              </p>
+              <p className="text-2xl font-bold break-words text-teks">
+                {nextItem.title}
+              </p>
+              {nextItem.amount !== null && nextItem.amount !== undefined && (
+                <p className="text-xl font-bold text-teks">
+                  RM{nextItem.amount.toFixed(2)}
+                </p>
+              )}
+              {nextItem.due_date && (
+                <p className="text-lg text-teks/80">
+                  {formatMalayDate(nextItem.due_date, lang)}
+                </p>
+              )}
+            </div>
+          </div>
+        ) : null}
+
+        <section
+          aria-labelledby="section-reminders"
+          className="section-in section-in-delay rounded-3xl bg-biru-lembut/70 p-5 ring-1 ring-biru/20"
         >
-          <Mic className="h-7 w-7 text-biru-tua" aria-hidden="true" />
-          {t("voice_add")}
-        </Link>
+          <div className="mb-4 flex items-center gap-3">
+            <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-biru-tua shadow-sm">
+              <Bell className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <h2
+              id="section-reminders"
+              className="text-xl font-bold tracking-tight text-teks"
+            >
+              {t("section_reminders")}
+            </h2>
+          </div>
 
-        <Link
-          href="/manual-add"
-          className={`flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-white px-6 text-lg font-medium text-teks ring-1 ring-teks/20 transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
-        >
-          <Pencil className="h-7 w-7 text-biru-tua" aria-hidden="true" />
-          {t("manual_add")}
-        </Link>
+          <Link
+            href="/reminder-add"
+            className={`press flex min-h-20 w-full items-center justify-center gap-4 rounded-3xl bg-biru-tua px-6 text-2xl font-bold text-white shadow-lg shadow-biru-tua/30 transition duration-150 hover:bg-biru-tua/90 ${FOCUS_RING}`}
+          >
+            <Bell className="h-9 w-9" aria-hidden="true" />
+            <span>{t("reminder_add")}</span>
+          </Link>
 
-        <Link
-          href="/reminder-add"
-          className={`flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-white px-6 text-lg font-medium text-teks ring-1 ring-teks/20 transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
-        >
-          <Bell className="h-7 w-7 text-biru-tua" aria-hidden="true" />
-          {t("reminder_add")}
-        </Link>
-
-        {error && (
-          <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
-            {error}
-          </p>
-        )}
-
-        <InstallPrompt />
+          <Link
+            href="/reminders"
+            className={`mt-4 flex min-h-12 w-full items-center justify-center rounded-2xl px-6 text-lg font-semibold text-biru-tua underline-offset-4 transition duration-150 hover:underline active:scale-[0.97] ${FOCUS_RING}`}
+          >
+            {t("view_reminders")}
+          </Link>
+        </section>
       </div>
 
-      {itemsLoading ? (
-        <div
-          className="min-h-[11rem] animate-pulse space-y-3 rounded-3xl bg-biru-lembut/60 p-6"
-          aria-hidden="true"
-        >
-          <div className="h-5 w-32 rounded-full bg-biru/25" />
-          <div className="h-8 w-3/5 rounded-full bg-biru/25" />
-          <div className="h-6 w-2/5 rounded-full bg-biru/25" />
-        </div>
-      ) : nextItem ? (
-        <div className="flex min-h-[11rem] items-start gap-4 rounded-3xl bg-biru-lembut p-6">
-          <Calendar
-            className="mt-1 h-8 w-8 shrink-0 text-biru-tua"
-            aria-hidden="true"
-          />
-          <div className="min-w-0 space-y-1">
-            <p className="text-lg font-semibold text-biru-tua">
-              {t("next_bill")}
-            </p>
-            <p className="text-2xl font-bold break-words text-teks">
-              {nextItem.title}
-            </p>
-            {nextItem.amount !== null && nextItem.amount !== undefined && (
-              <p className="text-xl font-bold text-teks">
-                RM{nextItem.amount.toFixed(2)}
-              </p>
-            )}
-            {nextItem.due_date && (
-              <p className="text-lg text-teks/80">
-                {formatMalayDate(nextItem.due_date, lang)}
-              </p>
-            )}
-          </div>
-        </div>
-      ) : null}
+      {error && (
+        <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
+          {error}
+        </p>
+      )}
+
+      <InstallPrompt />
 
       <div className="mt-auto space-y-3 pb-4 text-center">
-        <Link
-          href="/list"
-          className={`inline-block rounded-2xl px-6 py-4 text-xl font-semibold text-teks underline-offset-4 transition duration-150 hover:underline active:scale-[0.97] ${FOCUS_RING}`}
-        >
-          {t("view_bills")}
-        </Link>
-
-        <Link
-          href="/reminders"
-          className={`inline-block rounded-2xl px-6 py-4 text-xl font-semibold text-biru-tua underline-offset-4 transition duration-150 hover:underline active:scale-[0.97] ${FOCUS_RING}`}
-        >
-          {t("view_reminders")}
-        </Link>
-
         {telegramLoading ? (
           <div
             className="min-h-12 w-full animate-pulse rounded-2xl bg-white ring-1 ring-teks/10"

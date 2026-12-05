@@ -6,15 +6,19 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { sendTelegramMessage } from "@/lib/telegram/bot";
 import {
   isMakBotRole,
+  makPersonalReminder1Day,
+  makPersonalReminder3Days,
+  makPersonalReminder7Days,
+  makPersonalReminderToday,
   makReminder3Days,
   makReminderDueToday,
   makReminderOverdue,
   memberLanguage,
-  personalReminder1Day,
-  personalReminder3Days,
-  personalReminder7Days,
-  personalReminderToday,
   siblingOverdueEscalation,
+  siblingPersonalReminder1Day,
+  siblingPersonalReminder3Days,
+  siblingPersonalReminder7Days,
+  siblingPersonalReminderToday,
   siblingReminder,
   type BotLang,
 } from "@/lib/telegram/messages";
@@ -227,6 +231,7 @@ export async function checkAndSendReminders(): Promise<ReminderRunSummary> {
 type NotifiableMember = {
   id: string;
   name: string;
+  role: string;
   telegram_chat_id: string | null;
   language: string | null;
 };
@@ -275,7 +280,7 @@ async function checkPersonalReminders(
       .from("reminder_notifications")
       .select("member_id")
       .eq("reminder_id", reminder.id)
-      .eq("reminder_type", reminderType);
+      .eq("notification_type", reminderType);
 
     if (sentError) {
       summary.errors.push(
@@ -309,25 +314,42 @@ async function checkPersonalReminders(
         reminder.reminder_date,
         memberLang
       );
-      const message =
-        reminderType === "7_hari_sebelum"
-          ? personalReminder7Days(memberLang, {
+      const isMak = isMakBotRole(member.role);
+      const message = isMak
+        ? reminderType === "7_hari_sebelum"
+          ? makPersonalReminder7Days(memberLang, {
               title: reminder.title,
               date: memberDateText,
             })
           : reminderType === "3_hari_sebelum"
-            ? personalReminder3Days(memberLang, {
+            ? makPersonalReminder3Days(memberLang, {
                 title: reminder.title,
                 date: memberDateText,
               })
             : reminderType === "1_hari_sebelum"
-              ? personalReminder1Day(memberLang, {
+              ? makPersonalReminder1Day(memberLang, {
                   title: reminder.title,
                   date: memberDateText,
                 })
-              : personalReminderToday(memberLang, {
+              : makPersonalReminderToday(memberLang, {
                   title: reminder.title,
-                  date: memberDateText,
+                })
+        : reminderType === "7_hari_sebelum"
+          ? siblingPersonalReminder7Days(memberLang, {
+              title: reminder.title,
+              date: memberDateText,
+            })
+          : reminderType === "3_hari_sebelum"
+            ? siblingPersonalReminder3Days(memberLang, {
+                title: reminder.title,
+                date: memberDateText,
+              })
+            : reminderType === "1_hari_sebelum"
+              ? siblingPersonalReminder1Day(memberLang, {
+                  title: reminder.title,
+                })
+              : siblingPersonalReminderToday(memberLang, {
+                  title: reminder.title,
                 });
 
       try {
@@ -335,7 +357,7 @@ async function checkPersonalReminders(
         await supabase.from("reminder_notifications").insert({
           reminder_id: reminder.id,
           member_id: member.id,
-          reminder_type: reminderType,
+          notification_type: reminderType,
         });
         summary.personalRemindersSent++;
       } catch (error) {

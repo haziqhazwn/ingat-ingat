@@ -100,3 +100,15 @@ export function generateLinkCode(): string {
   }
   return code;
 }
+
+export async function setBotCommands(): Promise<TelegramApiResponse> {
+  return callTelegramApi("setMyCommands", {
+    commands: [
+      { command: "bil", description: "Lihat senarai bil" },
+      { command: "peringatan", description: "Lihat peringatan saya" },
+      { command: "tambah_peringatan", description: "Tambah peringatan baru" },
+      { command: "status", description: "Status semua" },
+      { command: "stop", description: "Berhenti terima peringatan" },
+    ],
+  });
+}

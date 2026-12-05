@@ -323,40 +323,126 @@ export function noItemsMessage(lang: BotLang): string {
 
 // --- Personal (non-bill) reminders ---
 
-export function personalReminder7Days(
+export function makPersonalReminder7Days(
   lang: BotLang,
   { title, date }: MessageParams
 ): string {
   return lang === "bm"
-    ? `Ingat ya: ${title} pada ${date}. Masih ada 7 hari.`
-    : `Remember: ${title} on ${date}. 7 days to go.`;
+    ? `Salam Mak, ingat ya: ${title} pada ${date}. Masih ada 7 hari.`
+    : `Hello Mak, remember: ${title} on ${date}. 7 days to go.`;
 }
 
-export function personalReminder3Days(
+export function makPersonalReminder3Days(
   lang: BotLang,
   { title, date }: MessageParams
 ): string {
   return lang === "bm"
-    ? `Ingat ya: ${title} pada ${date}. Tinggal 3 hari lagi.`
-    : `Remember: ${title} on ${date}. Only 3 days left.`;
+    ? `Salam Mak, ingat ya: ${title} pada ${date}. Tinggal 3 hari lagi.`
+    : `Hello Mak, remember: ${title} on ${date}. Only 3 days left.`;
 }
 
-export function personalReminder1Day(
+export function makPersonalReminder1Day(
   lang: BotLang,
   { title, date }: MessageParams
 ): string {
   return lang === "bm"
-    ? `Esok: ${title} pada ${date}. Jangan lupa!`
-    : `Tomorrow: ${title} on ${date}. Don't forget!`;
+    ? `Salam Mak, esok: ${title} pada ${date}. Jangan lupa!`
+    : `Hello Mak, tomorrow: ${title} on ${date}. Don't forget!`;
 }
 
-export function personalReminderToday(
+export function makPersonalReminderToday(
   lang: BotLang,
   { title }: MessageParams
 ): string {
   return lang === "bm"
-    ? `Hari ini: ${title}! Selamat menyambut.`
-    : `Today: ${title}! Have a wonderful day.`;
+    ? `Salam Mak, hari ini: ${title}! 🎉`
+    : `Hello Mak, today: ${title}! 🎉`;
+}
+
+export function siblingPersonalReminder7Days(
+  lang: BotLang,
+  { title, date }: MessageParams
+): string {
+  return lang === "bm"
+    ? `Peringatan: ${title} untuk Mak pada ${date} (7 hari lagi)`
+    : `Reminder: ${title} for Mak on ${date} (7 days left)`;
+}
+
+export function siblingPersonalReminder3Days(
+  lang: BotLang,
+  { title, date }: MessageParams
+): string {
+  return lang === "bm"
+    ? `Peringatan: ${title} untuk Mak pada ${date} (3 hari lagi)`
+    : `Reminder: ${title} for Mak on ${date} (3 days left)`;
+}
+
+export function siblingPersonalReminder1Day(
+  lang: BotLang,
+  { title }: MessageParams
+): string {
+  return lang === "bm"
+    ? `Peringatan: ${title} untuk Mak esok!`
+    : `Reminder: ${title} for Mak tomorrow!`;
+}
+
+export function siblingPersonalReminderToday(
+  lang: BotLang,
+  { title }: MessageParams
+): string {
+  return lang === "bm"
+    ? `Hari ini: ${title} untuk Mak! 🎉`
+    : `Today: ${title} for Mak! 🎉`;
+}
+
+export function personalReminderFromSibling(
+  lang: BotLang,
+  { name, title, date }: MessageParams
+): string {
+  return lang === "bm"
+    ? `Peringatan dari ${name}: ${title} pada ${date}. Jangan lupa ya Mak! ❤️`
+    : `A reminder from ${name}: ${title} on ${date}. Don't forget, Mak! ❤️`;
+}
+
+// --- Bot personal reminder flow ---
+
+export function reminderListHeader(lang: BotLang): string {
+  return lang === "bm" ? "⏰ Peringatan:" : "⏰ Reminders:";
+}
+
+export function noActiveReminders(lang: BotLang): string {
+  return lang === "bm"
+    ? "Tiada peringatan aktif. Tekan /tambah_peringatan untuk tambah."
+    : "No active reminders. Tap /tambah_peringatan to add one.";
+}
+
+export function addReminderPrompt(lang: BotLang): string {
+  return lang === "bm"
+    ? "Sila taip peringatan anda. Contoh: 'Hari Jadi Ajiq 25 Disember'"
+    : "Please type your reminder. Example: 'Ajiq's birthday 25 December'";
+}
+
+export function reminderAdded(
+  lang: BotLang,
+  { title, date }: MessageParams
+): string {
+  return lang === "bm"
+    ? `Peringatan ditambah: ${title} pada ${date}. ✓`
+    : `Reminder added: ${title} on ${date}. ✓`;
+}
+
+export function reminderParseFailed(lang: BotLang): string {
+  return lang === "bm"
+    ? "Maaf, saya tidak faham. Sila taip seperti contoh: 'Hari Jadi Ajiq 25 Disember'"
+    : "Sorry, I didn't understand. Please type like the example: 'Ajiq's birthday 25 December'";
+}
+
+export function addNewReminderButton(lang: BotLang): string {
+  return lang === "bm" ? "➕ Tambah baru" : "➕ Add new";
+}
+
+export function viewBillsButton(lang: BotLang): string {
+  return lang === "bm" ? "📋 Lihat bil" : "📋 View bills";
 }
 
 // --- List formatting helpers ---

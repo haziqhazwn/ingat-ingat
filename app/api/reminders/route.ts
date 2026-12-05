@@ -64,6 +64,16 @@ export async function POST(request: Request) {
   if (admin.error) return admin.error;
   const supabase = admin.client;
 
+  if (insert.created_by === undefined) {
+    const { data: mumRows } = await supabase
+      .from("family_members")
+      .select("id")
+      .ilike("role", "mum")
+      .order("created_at", { ascending: true })
+      .limit(1);
+    insert.created_by = mumRows?.[0]?.id ?? null;
+  }
+
   const { data, error } = await supabase
     .from("reminders")
     .insert(insert)
