@@ -13,6 +13,7 @@ import { useToast } from "@/components/Toast";
 import { MEMBER_ID_STORAGE_KEY, type SessionMember } from "@/lib/member-session";
 import { categoryLabel, isItemCategory, ITEM_CATEGORIES } from "@/lib/items";
 import { useLanguage } from "@/lib/i18n";
+import { useGreeting } from "@/lib/use-greeting";
 import { daysUntil, formatMalayDateShort, isOverdue } from "@/lib/utils/dates";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type { Item, ItemCategory, ItemStatus, Reminder } from "@/lib/supabase/types";
@@ -96,8 +97,9 @@ export default function FamilyDashboardPage() {
   const [activeTab, setActiveTab] = useState<"bil" | "peringatan">("bil");
   const [reminderCount, setReminderCount] = useState<number | null>(null);
   const autoOpenCheckedRef = useRef(false);
-  const { t } = useLanguage();
+  const { lang, t } = useLanguage();
   const { showToast } = useToast();
+  const greeting = useGreeting(lang === "bm" ? "ms" : "en", me?.name);
 
   useEffect(() => {
     const memberId = window.localStorage.getItem(MEMBER_ID_STORAGE_KEY);
@@ -563,8 +565,11 @@ export default function FamilyDashboardPage() {
             {t("family_title")}
           </h1>
           {me && (
-            <p className="text-sm font-semibold text-teks/70">
-              {t("greeting", { name: me.name })}
+            <p
+              key={greeting ?? "default"}
+              className="section-in text-sm font-semibold text-teks/70"
+            >
+              {greeting ?? t("greeting", { name: me.name })}
             </p>
           )}
         </div>

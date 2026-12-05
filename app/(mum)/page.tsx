@@ -1,13 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Bell, Calendar, Camera, FileText, Loader2, Mic, Pencil, Send } from "lucide-react";
 import InstallPrompt from "@/components/mum/InstallPrompt";
 import Onboarding from "@/components/mum/Onboarding";
-import { useLanguage, type TranslationKey } from "@/lib/i18n";
+import { useLanguage } from "@/lib/i18n";
 import { saveTempResult } from "@/lib/temp-results";
+import { useGreeting } from "@/lib/use-greeting";
 import { formatMalayDate } from "@/lib/utils/dates";
 import { getErrorMessage } from "@/lib/utils/errors";
 import type { AnalyzedLetter } from "@/lib/ai/analyze-letter";
@@ -23,24 +24,6 @@ type MumTelegramStatus = {
 const FOCUS_RING =
   "focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2";
 
-function malaysiaGreeting(): TranslationKey {
-  const hour = Number(
-    new Intl.DateTimeFormat("en-GB", {
-      hour: "numeric",
-      hour12: false,
-      timeZone: "Asia/Kuala_Lumpur",
-    }).format(new Date())
-  );
-  if (hour >= 5 && hour < 12) return "greeting_morning";
-  if (hour < 15) return "greeting_noon";
-  if (hour < 20) return "greeting_evening";
-  return "greeting_night";
-}
-
-function subscribeNoop(): () => void {
-  return () => undefined;
-}
-
 export default function MumHomePage() {
   const router = useRouter();
   const { lang, t } = useLanguage();
@@ -51,11 +34,7 @@ export default function MumHomePage() {
   const [nextItem, setNextItem] = useState<Item | null>(null);
   const [telegramLoading, setTelegramLoading] = useState(true);
   const [makTelegram, setMakTelegram] = useState<MumTelegramStatus | null>(null);
-  const greetingKey = useSyncExternalStore(
-    subscribeNoop,
-    () => malaysiaGreeting(),
-    () => null
-  );
+  const greeting = useGreeting(lang === "bm" ? "ms" : "en");
 
   useEffect(() => {
     let cancelled = false;
@@ -131,8 +110,11 @@ export default function MumHomePage() {
       <Onboarding />
 
       <div className="space-y-2 text-center">
-        <h1 className="text-3xl font-bold tracking-tight text-teks sm:text-4xl">
-          {t(greetingKey ?? "greeting_default")}
+        <h1
+          key={greeting ?? "default"}
+          className="section-in text-3xl font-bold tracking-tight text-teks sm:text-4xl"
+        >
+          {greeting ?? t("greeting_default")}
         </h1>
         <p className="text-base text-teks/80">{t("tagline")}</p>
       </div>

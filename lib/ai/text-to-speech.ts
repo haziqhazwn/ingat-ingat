@@ -2,7 +2,9 @@ import "server-only";
 
 const DEFAULT_ILMU_BASE_URL = "https://api.ilmu.ai/v1";
 const DEFAULT_TTS_MODEL = "ilmu-tts-v2.1";
-const DEFAULT_TTS_VOICE = "voice_1";
+// Warm, personable female voice — the same "caring daughter" persona on
+// every device (cloud-rendered, not the per-device browser default).
+const DEFAULT_TTS_VOICE = "coral";
 
 export type SpeechLang = "bm" | "en";
 

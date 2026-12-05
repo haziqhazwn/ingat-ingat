@@ -4,9 +4,13 @@ import { speakText, type SpeechLang } from "@/lib/ai/text-to-speech";
 const MAX_TEXT_LENGTH = 10000;
 
 export async function POST(request: Request) {
-  let body: { text?: unknown; lang?: unknown };
+  let body: { text?: unknown; lang?: unknown; language?: unknown };
   try {
-    body = (await request.json()) as { text?: unknown; lang?: unknown };
+    body = (await request.json()) as {
+      text?: unknown;
+      lang?: unknown;
+      language?: unknown;
+    };
   } catch {
     return NextResponse.json(
       { error: "Permintaan tidak sah." },
@@ -25,7 +29,17 @@ export async function POST(request: Request) {
     );
   }
 
-  const lang: SpeechLang = body.lang === "en" ? "en" : "bm";
+  // Accept `language` ("ms" | "en") or the older `lang` ("bm" | "en") field.
+  const languageField = body.language;
+  const langField = body.lang;
+  const lang: SpeechLang =
+    languageField === "ms" || languageField === "bm"
+      ? "bm"
+      : languageField === "en"
+        ? "en"
+        : langField === "en"
+          ? "en"
+          : "bm";
 
   try {
     const audio = await speakText(text.trim(), lang);
