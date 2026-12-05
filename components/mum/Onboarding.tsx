@@ -1,12 +1,16 @@
 "use client";
 
 import {
+  useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   useSyncExternalStore,
 } from "react";
+import useEmblaCarousel from "embla-carousel-react";
 import {
+  ArrowLeft,
   ArrowRight,
   Camera,
   HeartHandshake,
@@ -19,10 +23,6 @@ import AnimatedBackground from "@/components/onboarding/AnimatedBackground";
 
 const ONBOARDING_KEY = "ingat:onboarding-done";
 const SLIDE_COUNT = 5;
-const DRAG_ACTIVATION_PX = 10;
-const DRAG_RUBBER_BAND = 0.25;
-const RELEASE_DISTANCE_RATIO = 0.2;
-const RELEASE_VELOCITY_PX_PER_MS = 0.5;
 
 type OnboardingStep = {
   icon: typeof Camera;
@@ -65,27 +65,6 @@ function getServerSnapshot(): undefined {
   return undefined;
 }
 
-function currentOffsetPx(track: HTMLElement): number {
-  const style = getComputedStyle(track);
-  if (style.transform && style.transform !== "none") {
-    try {
-      return new DOMMatrixReadOnly(style.transform).m41;
-    } catch {
-      return 0;
-    }
-  }
-  return 0;
-}
-
-type DragState = {
-  pointerId: number;
-  startX: number;
-  startY: number;
-  base: number;
-  active: boolean;
-  samples: { x: number; t: number }[];
-};
-
 const FOCUS_RING =
   "focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2";
 
@@ -94,8 +73,15 @@ export default function Onboarding() {
   const [dismissed, setDismissed] = useState(false);
   const [step, setStep] = useState(0);
   const stepRef = useRef(0);
-  const trackRef = useRef<HTMLDivElement | null>(null);
-  const drag = useRef<DragState | null>(null);
+
+  // Swipe is blocked on the language slide (index 0): the user must tap a
+  // language button to move on, matching the original hand-rolled behaviour.
+  const watchDrag = useCallback(() => stepRef.current > 0, []);
+
+  const [emblaRef, emblaApi] = useEmblaCarousel(
+    useMemo(() => ({ watchDrag }), [watchDrag])
+  );
+
   const doneSnapshot = useSyncExternalStore(
     subscribeNoop,
     getSnapshot,
@@ -103,19 +89,37 @@ export default function Onboarding() {
   );
 
   useEffect(() => {
-    if (doneSnapshot === undefined || doneSnapshot === "1") return;
-    const track = trackRef.current;
-    if (!track) return;
-
-    const apply = () => {
-      track.style.transition = "none";
-      track.style.transform = `translateX(${-stepRef.current * track.clientWidth}px)`;
+    if (!emblaApi) return;
+    const onSelect = () => {
+      const snap = emblaApi.selectedScrollSnap();
+      stepRef.current = snap;
+      setStep(snap);
     };
-    apply();
-    const observer = new ResizeObserver(apply);
-    observer.observe(track);
-    return () => observer.disconnect();
-  }, [doneSnapshot]);
+    emblaApi.on("select", onSelect);
+    return () => {
+      emblaApi.off("select", onSelect);
+    };
+  }, [emblaApi]);
+
+  // Desktop: arrow keys navigate (right is blocked on the language slide).
+  useEffect(() => {
+    function onKey(event: KeyboardEvent) {
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      if (!emblaApi) return;
+      event.preventDefault();
+      if (
+        event.key === "ArrowRight" &&
+        stepRef.current > 0 &&
+        stepRef.current < SLIDE_COUNT - 1
+      ) {
+        emblaApi.scrollNext();
+      } else if (event.key === "ArrowLeft" && stepRef.current > 0) {
+        emblaApi.scrollPrev();
+      }
+    }
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [emblaApi]);
 
   if (dismissed || doneSnapshot === undefined || doneSnapshot === "1") {
     return null;
@@ -130,122 +134,9 @@ export default function Onboarding() {
     setDismissed(true);
   }
 
-  function snapTo(target: number) {
-    const track = trackRef.current;
-    if (!track) return;
-    const width = track.clientWidth;
-    const delta = Math.abs(-target * width - currentOffsetPx(track));
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
-      .matches;
-    const duration = reduced
-      ? 0
-      : Math.min(320, Math.max(160, 90 + delta * 0.35));
-    track.style.transition = `transform ${duration}ms var(--ease-out)`;
-    track.style.transform = `translateX(${-target * width}px)`;
-    stepRef.current = target;
-    if (target !== step) setStep(target);
-  }
-
   function chooseLanguage(lang: Language) {
     setLang(lang);
-    snapTo(1);
-  }
-
-  function onPointerDown(e: React.PointerEvent<HTMLDivElement>) {
-    if (drag.current) return;
-    if (e.pointerType === "mouse" && e.button !== 0) return;
-    const track = trackRef.current;
-    if (!track) return;
-    track.style.transition = "none";
-    drag.current = {
-      pointerId: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      base: currentOffsetPx(track),
-      active: false,
-      samples: [{ x: e.clientX, t: performance.now() }],
-    };
-  }
-
-  function onPointerMove(e: React.PointerEvent<HTMLDivElement>) {
-    const d = drag.current;
-    if (!d || d.pointerId !== e.pointerId) return;
-    const dx = e.clientX - d.startX;
-    const dy = e.clientY - d.startY;
-    if (!d.active) {
-      if (Math.abs(dx) < DRAG_ACTIVATION_PX && Math.abs(dy) < DRAG_ACTIVATION_PX) {
-        return;
-      }
-      if (Math.abs(dy) >= Math.abs(dx)) return;
-      d.active = true;
-      e.currentTarget.setPointerCapture(e.pointerId);
-    }
-    const track = trackRef.current;
-    if (!track) return;
-    const rest = -stepRef.current * track.clientWidth;
-    let offset = d.base + dx;
-    const forwardBlocked =
-      stepRef.current === 0 || stepRef.current === SLIDE_COUNT - 1;
-    const backBlocked = stepRef.current === 0;
-    if (offset < rest && forwardBlocked) {
-      offset = rest + (offset - rest) * DRAG_RUBBER_BAND;
-    }
-    if (offset > rest && backBlocked) {
-      offset = rest + (offset - rest) * DRAG_RUBBER_BAND;
-    }
-    track.style.transform = `translateX(${offset}px)`;
-    d.samples.push({ x: e.clientX, t: performance.now() });
-    if (d.samples.length > 12) d.samples.shift();
-  }
-
-  function endDrag(e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) {
-    const d = drag.current;
-    if (!d || d.pointerId !== e.pointerId) return;
-    drag.current = null;
-    if (!d.active) {
-      snapTo(stepRef.current);
-      return;
-    }
-    if (cancelled) {
-      snapTo(stepRef.current);
-      return;
-    }
-    const track = trackRef.current;
-    if (!track) return;
-    const width = track.clientWidth;
-    const stepNow = stepRef.current;
-    const rest = -stepNow * width;
-    const offset = currentOffsetPx(track);
-    const now = performance.now();
-    const s0 = d.samples[0];
-    const vx = s0 ? (e.clientX - s0.x) / Math.max(1, now - s0.t) : 0;
-    const canForward = stepNow > 0 && stepNow < SLIDE_COUNT - 1;
-    const canBack = stepNow > 0;
-    const forwardDistance = rest - offset;
-    const backDistance = offset - rest;
-    let target = stepNow;
-    if (
-      canForward &&
-      (forwardDistance > width * RELEASE_DISTANCE_RATIO ||
-        vx < -RELEASE_VELOCITY_PX_PER_MS)
-    ) {
-      target = stepNow + 1;
-    } else if (
-      canBack &&
-      (backDistance > width * RELEASE_DISTANCE_RATIO ||
-        vx > RELEASE_VELOCITY_PX_PER_MS)
-    ) {
-      target = stepNow - 1;
-    }
-    snapTo(target);
-  }
-
-  function onPointerUp(e: React.PointerEvent<HTMLDivElement>) {
-    endDrag(e, false);
-  }
-
-  function onPointerCancel(e: React.PointerEvent<HTMLDivElement>) {
-    endDrag(e, true);
+    emblaApi?.scrollTo(1);
   }
 
   return (
@@ -262,15 +153,11 @@ export default function Onboarding() {
       )}
 
       <div
+        ref={emblaRef}
         className="flex flex-1 select-none flex-col overflow-hidden"
         style={{ touchAction: "pan-y" }}
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={onPointerUp}
-        onPointerCancel={onPointerCancel}
-        onLostPointerCapture={(e) => endDrag(e, true)}
       >
-        <div ref={trackRef} className="flex h-full w-full">
+        <div className="flex h-full w-full">
           {Array.from({ length: SLIDE_COUNT }, (_, index) => {
             const isLanguage = index === 0;
             const slide = STEPS[index - 1];
@@ -281,7 +168,13 @@ export default function Onboarding() {
                 className="flex w-full shrink-0 items-center justify-center"
                 inert={index !== step}
               >
-                <div className="flex flex-col items-center gap-6 text-center">
+                <div
+                  className={`onboarding-content flex flex-col items-center gap-6 text-center ${
+                    index === step
+                      ? "scale-100 opacity-100"
+                      : "scale-95 opacity-40"
+                  }`}
+                >
                   <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-biru to-hijau text-white shadow-lg">
                     <Icon className="h-12 w-12" aria-hidden="true" />
                   </div>
@@ -310,14 +203,22 @@ export default function Onboarding() {
       </div>
 
       <div className="flex flex-col items-center gap-8">
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center justify-center gap-2">
           {Array.from({ length: SLIDE_COUNT }, (_, index) => (
-            <span
+            <button
               key={index}
-              className={`h-3 w-3 rounded-full transition-colors duration-200 ${
-                index === step ? "bg-utama" : "bg-utama/30"
-              }`}
-            />
+              type="button"
+              onClick={() => emblaApi?.scrollTo(index)}
+              aria-label={`Slide ${index + 1} / ${SLIDE_COUNT}`}
+              aria-current={index === step}
+              className="flex h-7 items-center justify-center px-1 focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2"
+            >
+              <span
+                className={`onboarding-dot block h-2.5 rounded-full ${
+                  index === step ? "w-6 bg-utama" : "w-2.5 bg-utama/30"
+                }`}
+              />
+            </button>
           ))}
         </div>
 
@@ -355,14 +256,24 @@ export default function Onboarding() {
               <ArrowRight className="h-7 w-7" aria-hidden="true" />
             </button>
           ) : (
-            <button
-              type="button"
-              onClick={() => snapTo(step + 1)}
-              className={`flex min-h-20 w-full items-center justify-center gap-3 rounded-3xl bg-biru-tua px-6 text-2xl font-semibold text-white shadow-lg shadow-biru-tua/30 transition duration-150 hover:bg-biru-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
-            >
-              {t("onboarding_next")}
-              <ArrowRight className="h-7 w-7" aria-hidden="true" />
-            </button>
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={() => emblaApi?.scrollTo(step - 1)}
+                className={`flex min-h-16 flex-1 items-center justify-center gap-2 rounded-3xl bg-white px-4 text-xl font-semibold text-biru-tua ring-1 ring-biru/30 transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
+              >
+                <ArrowLeft className="h-6 w-6" aria-hidden="true" />
+                {t("back")}
+              </button>
+              <button
+                type="button"
+                onClick={() => emblaApi?.scrollTo(step + 1)}
+                className={`press flex min-h-16 flex-[1.4] items-center justify-center gap-2 rounded-3xl bg-biru-tua px-4 text-xl font-semibold text-white shadow-lg shadow-biru-tua/30 transition duration-150 hover:bg-biru-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
+              >
+                {t("onboarding_next")}
+                <ArrowRight className="h-6 w-6" aria-hidden="true" />
+              </button>
+            </div>
           )}
         </div>
       </div>

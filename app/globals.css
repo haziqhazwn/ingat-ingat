@@ -209,6 +209,20 @@ a {
   opacity: 0.25;
 }
 
+/* Onboarding carousel: content settles with a slight scale/fade, active
+   dot grows into a pill */
+.onboarding-content {
+  transition:
+    transform 300ms var(--ease-out),
+    opacity 300ms var(--ease-out);
+}
+
+.onboarding-dot {
+  transition:
+    width 250ms var(--ease-out),
+    background-color 250ms var(--ease-out);
+}
+
 /* 4. Toasts: slide down from the top, exit back up faster */
 .toast {
   transition:
@@ -416,6 +430,11 @@ a {
 
   .photo-backdrop {
     transition-duration: 120ms;
+  }
+
+  .onboarding-content,
+  .onboarding-dot {
+    transition: none;
   }
 
   .bill-badge-check path {
