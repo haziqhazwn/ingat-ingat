@@ -30,7 +30,7 @@ export default function LanguageToggle() {
               type="button"
               onClick={() => setLang(option.value)}
               aria-pressed={selected}
-              className={`min-h-11 min-w-14 rounded-full px-4 text-base font-bold transition duration-150 focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 ${
+              className={`min-h-11 min-w-14 rounded-full px-4 text-sm font-semibold transition duration-150 focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 ${
                 selected
                   ? "bg-biru-tua text-white shadow-sm"
                   : "text-teks/80 hover:text-biru-tua"

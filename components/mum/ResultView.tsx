@@ -109,7 +109,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
         <div className="flex h-24 w-24 items-center justify-center rounded-full bg-hijau-tua text-white shadow-lg">
           <Check className="h-12 w-12" aria-hidden="true" />
         </div>
-        <p className="text-3xl font-bold text-teks">{t("saved_success")}</p>
+        <p className="text-3xl font-bold tracking-tight text-teks">{t("saved_success")}</p>
         <p className="text-xl text-teks/80">{t("going_to_list")}</p>
       </div>
     );
@@ -126,10 +126,10 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
   if (!letter) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-8 py-16 text-center">
-        <p className="text-2xl font-bold text-teks">{t("letter_not_found")}</p>
+        <p className="text-2xl font-bold tracking-tight text-teks">{t("letter_not_found")}</p>
         <Link
           href="/"
-          className={`inline-flex min-h-16 w-full max-w-xs items-center justify-center rounded-2xl bg-hijau-tua px-6 text-2xl font-bold text-white shadow-md shadow-hijau-tua/30 transition duration-150 hover:bg-hijau-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
+          className={`inline-flex min-h-16 w-full max-w-xs items-center justify-center rounded-2xl bg-hijau-tua px-6 text-2xl font-semibold text-white shadow-md shadow-hijau-tua/30 transition duration-150 hover:bg-hijau-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
         >
           {t("retake_photo")}
         </Link>
@@ -218,7 +218,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
   return (
     <div className="content-in flex flex-col gap-8 pb-8">
-      <h1 className="text-3xl font-bold text-teks">{t("letter_summary")}</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-teks">{t("letter_summary")}</h1>
 
       {photo && (
         <div className="relative">
@@ -253,8 +253,8 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
       <div className="space-y-4">
         <div className="rounded-3xl bg-white p-6 ring-1 ring-biru/10">
-          <p className="text-lg font-semibold text-biru-tua">{t("amount")}</p>
-          <p className="mt-1 text-4xl font-bold text-teks">
+          <p className="type-label text-biru-tua">{t("amount")}</p>
+          <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums text-teks">
             {letter.jumlah !== null && letter.jumlah !== undefined
               ? `RM${letter.jumlah.toFixed(2)}`
               : t("amount_not_stated")}
@@ -266,10 +266,10 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
                 aria-hidden="true"
               />
               <div className="min-w-0">
-                <p className="text-lg font-semibold text-biru-tua">
+                <p className="type-label text-biru-tua">
                   {t("due_date")}
                 </p>
-                <p className="text-xl font-bold text-teks">
+                <p className="mt-1 text-xl font-semibold text-teks">
                   {formatTarikh(letter.tarikh_akhir, lang)}
                 </p>
               </div>
@@ -279,10 +279,10 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
         {letter.apa_perlu_buat.length > 0 && (
           <div className="rounded-3xl bg-white p-6 ring-1 ring-biru/10">
-            <p className="text-lg font-semibold text-biru-tua">
+            <p className="type-label text-biru-tua">
               {t("what_to_do")}
             </p>
-            <ol className="mt-3 list-decimal space-y-2 pl-6 text-2xl font-medium text-teks">
+            <ol className="mt-3 list-decimal space-y-2 pl-6 text-xl leading-relaxed text-teks">
               {letter.apa_perlu_buat.map((step) => (
                 <li key={step}>{step}</li>
               ))}
@@ -292,10 +292,10 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
         {letter.penjelasan_ringkas && (
           <div className="rounded-3xl bg-biru-lembut p-6">
-            <p className="text-lg font-semibold text-biru-tua">
+            <p className="type-label text-biru-tua">
               {t("explanation")}
             </p>
-            <p className="mt-2 text-2xl font-medium text-teks">
+            <p className="mt-2 text-xl leading-relaxed text-teks">
               {letter.penjelasan_ringkas}
             </p>
           </div>
@@ -308,7 +308,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
 
         {letter.tidak_pasti && (
           <div className="rounded-3xl bg-white p-6 ring-1 ring-amber-200">
-            <p className="text-lg font-semibold text-amber-700">{t("unsure")}</p>
+            <p className="type-label text-amber-700">{t("unsure")}</p>
             <p className="mt-2 text-xl text-teks">{letter.tidak_pasti}</p>
           </div>
         )}
@@ -323,7 +323,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
           <div className="space-y-2">
             <label
               htmlFor="jenis"
-              className="block text-lg font-semibold text-teks"
+              className="type-label block text-teks"
             >
               {t("bill_type")}
             </label>
@@ -341,7 +341,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
           <div className="space-y-2">
             <label
               htmlFor="daripada"
-              className="block text-lg font-semibold text-teks"
+              className="type-label block text-teks"
             >
               {t("from")}
             </label>
@@ -359,7 +359,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
           <div className="space-y-2">
             <label
               htmlFor="jumlah"
-              className="block text-lg font-semibold text-teks"
+              className="type-label block text-teks"
             >
               {t("amount_rm")}
             </label>
@@ -379,7 +379,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
           <div className="space-y-2">
             <label
               htmlFor="tarikh_akhir"
-              className="block text-lg font-semibold text-teks"
+              className="type-label block text-teks"
             >
               {t("due_date")}
             </label>

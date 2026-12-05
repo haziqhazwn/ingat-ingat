@@ -149,21 +149,21 @@ export default function FamilyLoginPage() {
     <div className="flex flex-1 flex-col py-8">
       <div className="flex flex-1 flex-col items-center justify-start gap-8 pt-6 sm:justify-center sm:pt-0">
         <div className="space-y-2 text-center">
-          <h1 className="text-3xl font-bold text-teks">Ingat-Ingat</h1>
-          <p className="text-lg text-teks/70">
+          <h1 className="text-3xl font-bold tracking-tight text-teks">Ingat-Ingat</h1>
+          <p className="text-lg text-teks/80">
           {mode === "login"
             ? t("login_heading")
             : t("register_heading")}
           </p>
         </div>
 
-      <div className="flex w-full max-w-sm rounded-2xl bg-biru-lembut p-1 text-base font-bold">
+      <div className="flex w-full max-w-sm rounded-2xl bg-biru-lembut p-1 text-base font-semibold">
         <button
           type="button"
           onClick={() => switchMode("login")}
           aria-pressed={mode === "login"}
           className={`h-11 flex-1 rounded-xl transition-colors focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 ${
-            mode === "login" ? "bg-white text-teks shadow-sm" : "text-teks/70"
+            mode === "login" ? "bg-white text-teks shadow-sm" : "text-teks/80"
           }`}
           >
           {t("login_tab")}
@@ -173,7 +173,7 @@ export default function FamilyLoginPage() {
           onClick={() => switchMode("register")}
           aria-pressed={mode === "register"}
           className={`h-11 flex-1 rounded-xl transition-colors focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 ${
-            mode === "register" ? "bg-white text-teks shadow-sm" : "text-teks/70"
+            mode === "register" ? "bg-white text-teks shadow-sm" : "text-teks/80"
           }`}
           >
           {t("register_child")}
@@ -204,7 +204,7 @@ export default function FamilyLoginPage() {
             required
           />
           {mode === "register" && (
-            <p className="text-sm text-teks/60">{t("register_name_hint")}</p>
+            <p className="text-sm text-teks/80">{t("register_name_hint")}</p>
           )}
         </div>
 
@@ -212,7 +212,7 @@ export default function FamilyLoginPage() {
           <div className="space-y-1">
             <label htmlFor="member-phone" className="block text-sm font-semibold text-teks">
               {t("phone")}{" "}
-              <span className="font-normal text-teks/60">{t("optional")}</span>
+              <span className="font-normal text-teks/80">{t("optional")}</span>
             </label>
             <input
               id="member-phone"
@@ -262,7 +262,7 @@ export default function FamilyLoginPage() {
             </button>
           </div>
           {mode === "register" && (
-            <p className="text-sm text-teks/60">{t("password_hint")}</p>
+            <p className="text-sm text-teks/80">{t("password_hint")}</p>
           )}
         </div>
 
@@ -318,7 +318,7 @@ export default function FamilyLoginPage() {
               <button
                 type="button"
                 onClick={() => switchMode("login")}
-                className="rounded-xl border-2 border-red-300 bg-white px-4 py-2 text-sm font-bold text-red-700 transition-colors hover:bg-red-100 focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2"
+                className="rounded-xl border-2 border-red-300 bg-white px-4 py-2 text-sm font-semibold text-red-700 transition-colors hover:bg-red-100 focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2"
               >
                 {t("login_tab")}
               </button>
@@ -334,7 +334,7 @@ export default function FamilyLoginPage() {
             password === "" ||
             (mode === "register" && confirm === "")
           }
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-biru-tua text-lg font-bold text-white shadow-md transition-colors hover:bg-biru-tua/90 focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 disabled:opacity-60"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-biru-tua text-lg font-semibold text-white shadow-md transition-colors hover:bg-biru-tua/90 focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 disabled:opacity-60"
         >
           {busy ? (
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -347,7 +347,7 @@ export default function FamilyLoginPage() {
         </button>
       </form>
 
-      <p className="text-sm text-teks/60">
+      <p className="text-sm text-teks/80">
         {t("login_page_note")}
       </p>
       </div>

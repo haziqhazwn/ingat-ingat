@@ -175,8 +175,8 @@ export default function ReminderAddPage() {
         <div className="flex h-24 w-24 items-center justify-center rounded-full bg-hijau-tua text-white shadow-lg">
           <Check className="h-12 w-12" aria-hidden="true" />
         </div>
-        <p className="text-3xl font-bold text-teks">{t("saved_success")}</p>
-        <p className="text-xl text-teks/70">{t("going_to_reminders")}</p>
+        <p className="text-3xl font-bold tracking-tight text-teks">{t("saved_success")}</p>
+        <p className="text-xl text-teks/80">{t("going_to_reminders")}</p>
       </div>
     );
   }
@@ -184,17 +184,17 @@ export default function ReminderAddPage() {
   if (mode === "choose") {
     return (
       <div className="content-in flex flex-1 flex-col gap-8 py-4 pb-8">
-        <h1 className="text-3xl font-bold text-teks">
+        <h1 className="text-3xl font-bold tracking-tight text-teks">
           {t("reminder_new_title")}
         </h1>
 
-        <p className="text-xl text-teks/70">{t("reminders_choose")}</p>
+        <p className="text-xl text-teks/80">{t("reminders_choose")}</p>
 
         <div className="space-y-4">
           <button
             type="button"
             onClick={() => setMode("manual")}
-            className={`flex min-h-24 w-full items-center gap-5 rounded-3xl bg-white px-6 text-start text-2xl font-bold text-teks ring-1 ring-teks/20 shadow-sm transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
+            className={`flex min-h-24 w-full items-center gap-5 rounded-3xl bg-white px-6 text-start text-2xl font-semibold text-teks ring-1 ring-teks/20 shadow-sm transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
           >
             <Keyboard
               className="h-10 w-10 shrink-0 text-biru-tua"
@@ -206,7 +206,7 @@ export default function ReminderAddPage() {
           <button
             type="button"
             onClick={() => setMode("voice")}
-            className={`flex min-h-24 w-full items-center gap-5 rounded-3xl bg-white px-6 text-start text-2xl font-bold text-teks ring-1 ring-teks/20 shadow-sm transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
+            className={`flex min-h-24 w-full items-center gap-5 rounded-3xl bg-white px-6 text-start text-2xl font-semibold text-teks ring-1 ring-teks/20 shadow-sm transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
           >
             <Mic
               className="h-10 w-10 shrink-0 text-biru-tua"
@@ -231,7 +231,7 @@ export default function ReminderAddPage() {
   if (mode === "manual") {
     return (
       <div className="content-in flex flex-1 flex-col gap-8 py-4 pb-8">
-        <h1 className="text-3xl font-bold text-teks">
+        <h1 className="text-3xl font-bold tracking-tight text-teks">
           {t("reminder_new_title")}
         </h1>
 
@@ -240,7 +240,7 @@ export default function ReminderAddPage() {
             <div className="space-y-2">
               <label
                 htmlFor="reminder-title"
-                className="block text-lg font-semibold text-teks"
+                className="type-label block text-teks"
               >
                 {t("title")}
               </label>
@@ -259,7 +259,7 @@ export default function ReminderAddPage() {
             <div className="space-y-2">
               <label
                 htmlFor="reminder-date"
-                className="block text-lg font-semibold text-teks"
+                className="type-label block text-teks"
               >
                 {t("date_label")}
               </label>
@@ -320,17 +320,17 @@ export default function ReminderAddPage() {
   if (voicePhase === "confirm" && draft) {
     return (
       <div className="content-in flex flex-1 flex-col gap-8 py-2 pb-8">
-        <h1 className="text-3xl font-bold text-teks">
+        <h1 className="text-3xl font-bold tracking-tight text-teks">
           {t("heard_check_title")}
         </h1>
 
         {transcript && (
           <div className="space-y-4 rounded-3xl bg-biru-lembut p-6">
             <div>
-              <p className="text-lg font-semibold text-biru-tua">
+              <p className="type-label text-biru-tua">
                 {t("you_said")}
               </p>
-              <p className="mt-2 text-xl font-medium text-teks">
+              <p className="mt-2 text-xl text-teks">
                 &quot;{transcript}&quot;
               </p>
             </div>
@@ -349,7 +349,7 @@ export default function ReminderAddPage() {
             <div className="space-y-2">
               <label
                 htmlFor="reminder-edit-title"
-                className="block text-lg font-semibold text-teks"
+                className="type-label block text-teks"
               >
                 {t("title")}
               </label>
@@ -366,7 +366,7 @@ export default function ReminderAddPage() {
             <div className="space-y-2">
               <label
                 htmlFor="reminder-edit-date"
-                className="block text-lg font-semibold text-teks"
+                className="type-label block text-teks"
               >
                 {t("date_label")}
               </label>
@@ -398,16 +398,16 @@ export default function ReminderAddPage() {
           <>
             <div className="space-y-5 rounded-2xl border-2 border-biru/30 bg-white p-6 shadow-sm">
               <div>
-                <p className="text-lg font-semibold text-biru-tua">
+                <p className="type-label text-biru-tua">
                   {t("title")}
                 </p>
-                <p className="mt-1 text-2xl font-bold text-teks">
+                <p className="mt-1 text-2xl font-semibold text-teks">
                   {draft.title ?? t("reminder_title_placeholder")}
                 </p>
               </div>
 
               <div className="border-t border-biru/10 pt-5">
-                <p className="text-lg font-semibold text-biru-tua">
+                <p className="type-label text-biru-tua">
                   {t("date_label")}
                 </p>
                 <div className="mt-1 flex items-center gap-3">
@@ -415,7 +415,7 @@ export default function ReminderAddPage() {
                     className="h-8 w-8 shrink-0 text-biru-tua"
                     aria-hidden="true"
                   />
-                  <p className="text-2xl font-bold text-teks">
+                  <p className="text-2xl font-semibold text-teks">
                     {draft.date
                       ? formatMalayDate(draft.date, lang)
                       : t("date_required")}
@@ -488,16 +488,16 @@ export default function ReminderAddPage() {
 
   return (
     <div className="content-in flex flex-1 flex-col gap-8 py-4 pb-8">
-      <h1 className="text-3xl font-bold text-teks">
+      <h1 className="text-3xl font-bold tracking-tight text-teks">
         {t("reminder_new_title")}
       </h1>
 
       <div className="space-y-3 rounded-3xl bg-biru-lembut p-6 text-center">
-        <p className="text-xl font-semibold text-teks">{t("example")}</p>
-        <p className="text-2xl font-bold text-biru-tua">
+        <p className="type-label text-biru-tua">{t("example")}</p>
+        <p className="text-2xl font-semibold text-biru-tua">
           &quot;Hari jadi ajiq 25 disember&quot;
         </p>
-        <p className="text-xl text-teks/70">
+        <p className="text-xl text-teks/80">
           &quot;Jumpa doktor 15 januari&quot;
         </p>
       </div>
@@ -517,7 +517,7 @@ export default function ReminderAddPage() {
             <span className="flex h-12 w-12 animate-pulse items-center justify-center rounded-full bg-utama text-white">
               <Mic className="h-7 w-7" aria-hidden="true" />
             </span>
-            <p className="text-2xl font-bold text-utama">{t("listening")}</p>
+            <p className="text-2xl font-semibold text-utama">{t("listening")}</p>
           </div>
           <Button variant="soft" size="lg" onClick={stopListening}>
             <Square className="h-7 w-7 fill-current" aria-hidden="true" />
@@ -530,13 +530,13 @@ export default function ReminderAddPage() {
             className="h-8 w-8 animate-spin text-utama"
             aria-hidden="true"
           />
-          <p className="text-2xl font-bold text-utama">{t("processing")}</p>
+          <p className="text-2xl font-semibold text-utama">{t("processing")}</p>
         </div>
       ) : (
         <button
           type="button"
           onClick={startListening}
-          className={`flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-utama px-6 text-2xl font-bold text-white shadow-lg shadow-utama/30 transition-colors hover:bg-utama/90 active:scale-[0.98] ${FOCUS_RING}`}
+          className={`flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-utama px-6 text-2xl font-semibold text-white shadow-lg shadow-utama/30 transition-colors hover:bg-utama/90 active:scale-[0.98] ${FOCUS_RING}`}
         >
           <Mic className="h-10 w-10" aria-hidden="true" />
           {t("tap_to_speak")}

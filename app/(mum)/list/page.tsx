@@ -166,7 +166,7 @@ export default function ListPage() {
 
   return (
     <div className="content-in flex flex-1 flex-col gap-8 py-2 pb-8">
-      <h1 className="text-3xl font-bold text-teks">{t("list_title")}</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-teks">{t("list_title")}</h1>
 
       {speech.error && (
         <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
@@ -178,12 +178,12 @@ export default function ListPage() {
         <SkeletonList rows={3} buttonPlaceholder />
       ) : groups.length === 0 ? (
         <div className="content-in rounded-3xl bg-hijau-lembut p-6 text-center">
-          <p className="text-2xl font-bold text-teks">{t("no_bills_at_all")}</p>
+          <p className="text-xl font-semibold text-teks">{t("no_bills_at_all")}</p>
         </div>
       ) : (
         <>
           {!hasOverdue && (
-            <p className="content-in rounded-2xl bg-hijau-lembut px-5 py-4 text-lg font-semibold text-hijau-tua ring-1 ring-hijau/30">
+            <p className="content-in rounded-2xl bg-hijau-lembut px-5 py-4 text-lg font-medium text-hijau-tua ring-1 ring-hijau/30">
               {t("no_overdue_note")}
             </p>
           )}
@@ -192,7 +192,7 @@ export default function ListPage() {
             {groups.map((group) => (
               <section key={group.key}>
                 <h2
-                  className={`sticky top-16 z-[5] -mx-4 bg-krim px-4 pb-4 pt-2 text-2xl font-bold ${
+                  className={`sticky top-16 z-[5] -mx-4 bg-krim px-4 pb-4 pt-2 text-xl font-bold tracking-tight ${
                     group.key === "lewat"
                       ? "text-red-700"
                       : group.key === "belum"
@@ -271,25 +271,25 @@ export default function ListPage() {
                             <Icon className="h-7 w-7" aria-hidden="true" />
                           </span>
                           <div className="min-w-0 flex-1 space-y-1.5">
-                            <p className="truncate text-xl font-bold text-teks">
+                            <p className="truncate text-xl font-semibold text-teks">
                               {item.title}
                             </p>
                             {item.amount !== null ? (
-                              <p className="text-2xl font-bold text-teks">
+                              <p className="text-2xl font-semibold tabular-nums text-teks">
                                 RM{item.amount.toFixed(2)}
                               </p>
                             ) : (
-                              <p className="text-xl font-semibold text-teks/70">
+                              <p className="text-base font-medium text-teks/80">
                                 {t("no_amount")}
                               </p>
                             )}
                             <div className="flex flex-wrap items-center gap-2">
                               {(isPaid || item.due_date !== null) && (
-                                <span
-                                  className={`text-lg ${
-                                    isPaid ? "text-hijau-tua" : "text-teks/80"
-                                  }`}
-                                >
+                              <span
+                                className={`text-base ${
+                                  isPaid ? "text-hijau-tua" : "text-teks/80"
+                                }`}
+                              >
                                   {isPaid
                                     ? `${t("paid_on")} ${formatMalayDateShort(
                                         item.updated_at,
@@ -299,7 +299,7 @@ export default function ListPage() {
                                 </span>
                               )}
                               <span
-                                className={`bill-badge inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-base font-bold ${badgeClass} ${
+                                className={`bill-badge inline-flex items-center gap-1.5 rounded-full px-3 py-0.5 text-sm font-semibold ${badgeClass} ${
                                   isPaid && item.id === justPaidId
                                     ? "badge-confirm"
                                     : ""
@@ -314,7 +314,7 @@ export default function ListPage() {
                                 {badgeText}
                               </span>
                             </div>
-                            <p className="text-base text-teks/70">
+                            <p className="text-base text-teks/80">
                               {categoryLabel(
                                 item.category as ItemCategory,
                                 lang
@@ -336,7 +336,7 @@ export default function ListPage() {
                               );
                             }
                           }}
-                          className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border-2 px-4 text-base font-bold transition-colors focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 ${
+                            className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border-2 px-4 text-base font-medium transition-colors focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 ${
                             isSpeakingThis
                               ? "border-utama bg-utama text-white shadow-md"
                               : "border-slate-300 bg-white text-utama hover:bg-biru-lembut"
@@ -367,7 +367,7 @@ export default function ListPage() {
                             type="button"
                             onClick={() => markAsPaid(item)}
                             disabled={markingId === item.id}
-                            className="mt-3 flex min-h-20 w-full items-center justify-center gap-3 rounded-xl border-2 border-hijau-tua bg-hijau-tua px-6 text-2xl font-bold text-white shadow-md transition-colors hover:bg-hijau-tua/90 active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 disabled:opacity-60"
+                            className="mt-3 flex min-h-20 w-full items-center justify-center gap-3 rounded-xl border-2 border-hijau-tua bg-hijau-tua px-6 text-2xl font-semibold text-white shadow-md transition-colors hover:bg-hijau-tua/90 active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 disabled:opacity-60"
                           >
                             {markingId === item.id ? (
                               <>
@@ -398,7 +398,7 @@ export default function ListPage() {
       <div className="mt-auto pb-4 text-center">
         <Link
           href="/"
-          className="inline-flex min-h-16 w-full items-center justify-center rounded-2xl bg-white px-6 text-xl font-bold text-biru-tua ring-1 ring-biru/30 shadow-sm transition-colors hover:bg-biru-lembut active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-utama/50"
+            className="inline-flex min-h-16 w-full items-center justify-center rounded-2xl bg-white px-6 text-xl font-semibold text-biru-tua ring-1 ring-biru/30 shadow-sm transition-colors hover:bg-biru-lembut active:scale-[0.98] focus-visible:ring-3 focus-visible:ring-utama/50"
         >
           {t("back")}
         </Link>

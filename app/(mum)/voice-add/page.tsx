@@ -178,8 +178,8 @@ export default function VoiceAddPage() {
         <div className="flex h-24 w-24 items-center justify-center rounded-full bg-hijau-tua text-white shadow-lg">
           <Check className="h-12 w-12" aria-hidden="true" />
         </div>
-        <p className="text-3xl font-bold text-teks">{t("saved_success")}</p>
-        <p className="text-xl text-teks/70">{t("going_to_list")}</p>
+        <p className="text-3xl font-bold tracking-tight text-teks">{t("saved_success")}</p>
+        <p className="text-xl text-teks/80">{t("going_to_list")}</p>
       </div>
     );
   }
@@ -187,17 +187,17 @@ export default function VoiceAddPage() {
   if ((phase === "confirm" || phase === "saving") && draft) {
     return (
       <div className="content-in flex flex-col gap-8 py-2 pb-8">
-        <h1 className="text-3xl font-bold text-teks">
+        <h1 className="text-3xl font-bold tracking-tight text-teks">
           {t("heard_check_title")}
         </h1>
 
         {transcript && (
           <div className="space-y-4 rounded-3xl bg-biru-lembut p-6">
             <div>
-              <p className="text-lg font-semibold text-biru-tua">
+              <p className="type-label text-biru-tua">
                 {t("you_said")}
               </p>
-              <p className="mt-2 text-xl font-medium text-teks">
+              <p className="mt-2 text-xl text-teks">
                 &quot;{transcript}&quot;
               </p>
             </div>
@@ -210,19 +210,19 @@ export default function VoiceAddPage() {
 
         <div className="space-y-5 rounded-2xl border-2 border-biru/30 bg-white p-6 shadow-sm">
           <div>
-            <p className="text-lg font-semibold text-biru-tua">
+            <p className="type-label text-biru-tua">
               {t("title")}
             </p>
-            <p className="mt-1 text-2xl font-bold text-teks">
+            <p className="mt-1 text-2xl font-semibold text-teks">
               {draft.title ?? t("reminder_title_fallback")}
             </p>
           </div>
 
           <div className="border-t border-biru/10 pt-5">
-            <p className="text-lg font-semibold text-biru-tua">
+            <p className="type-label text-biru-tua">
               {t("amount")}
             </p>
-            <p className="mt-1 text-4xl font-bold text-teks">
+            <p className="mt-1 text-4xl font-bold tracking-tight tabular-nums text-teks">
               {draft.amount !== null
                 ? `RM${draft.amount.toFixed(2)}`
                 : t("no_amount")}
@@ -231,28 +231,28 @@ export default function VoiceAddPage() {
 
           <div className="space-y-4 border-t border-biru/10 pt-5">
             <div>
-              <p className="text-lg font-semibold text-biru-tua">
+              <p className="type-label text-biru-tua">
                 {t("category")}
               </p>
-              <p className="mt-0.5 text-xl font-bold text-teks">
+              <p className="mt-0.5 text-xl font-semibold text-teks">
                 {categoryLabel(draft.category, lang)}
               </p>
             </div>
             <div>
-              <p className="text-lg font-semibold text-biru-tua">
+              <p className="type-label text-biru-tua">
                 {t("due_date")}
               </p>
-              <p className="mt-0.5 text-xl font-bold text-teks">
+              <p className="mt-0.5 text-xl font-semibold text-teks">
                 {draft.due_date
                   ? formatMalayDate(draft.due_date, lang)
                   : t("none_value")}
               </p>
             </div>
             <div>
-              <p className="text-lg font-semibold text-biru-tua">
+              <p className="type-label text-biru-tua">
                 {t("recurrence")}
               </p>
-              <p className="mt-0.5 text-xl font-bold text-teks">
+              <p className="mt-0.5 text-xl font-semibold text-teks">
                 {draft.recurrence ?? t("none_value")}
               </p>
             </div>
@@ -276,7 +276,7 @@ export default function VoiceAddPage() {
             <div className="space-y-2">
               <label
                 htmlFor="edit-title"
-                className="block text-lg font-semibold text-teks"
+                className="type-label block text-teks"
               >
                 {t("title")}
               </label>
@@ -294,7 +294,7 @@ export default function VoiceAddPage() {
             <div className="space-y-2">
               <label
                 htmlFor="edit-category"
-                className="block text-lg font-semibold text-teks"
+                className="type-label block text-teks"
               >
                 {t("category")}
               </label>
@@ -320,7 +320,7 @@ export default function VoiceAddPage() {
             <div className="space-y-2">
               <label
                 htmlFor="edit-jumlah"
-                className="block text-lg font-semibold text-teks"
+                className="type-label block text-teks"
               >
                 {t("amount_rm")}
               </label>
@@ -340,7 +340,7 @@ export default function VoiceAddPage() {
             <div className="space-y-2">
               <label
                 htmlFor="edit-tarikh"
-                className="block text-lg font-semibold text-teks"
+                className="type-label block text-teks"
               >
                 {t("due_date")}
               </label>
@@ -361,7 +361,7 @@ export default function VoiceAddPage() {
             <div className="space-y-2">
               <label
                 htmlFor="edit-kitaran"
-                className="block text-lg font-semibold text-teks"
+                className="type-label block text-teks"
               >
                 {t("recurrence")}
               </label>
@@ -393,7 +393,7 @@ export default function VoiceAddPage() {
           </form>
         ) : (
           <>
-            <p className="text-center text-base font-medium text-teks/70">
+            <p className="text-center text-base font-medium text-teks/80">
               {t("voice_verify_note")}
             </p>
             <div className="sticky bottom-0 z-10 -mx-4 space-y-3 border-t border-biru/20 bg-krim/95 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur">
@@ -448,14 +448,14 @@ export default function VoiceAddPage() {
 
   return (
     <div className="content-in flex flex-1 flex-col gap-8 py-4 pb-8">
-      <h1 className="text-3xl font-bold text-teks">{t("voice_add")}</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-teks">{t("voice_add")}</h1>
 
       <div className="space-y-3 rounded-3xl bg-biru-lembut p-6 text-center">
-        <p className="text-xl font-semibold text-teks">{t("example")}</p>
-        <p className="text-2xl font-bold text-biru-tua">
+        <p className="type-label text-biru-tua">{t("example")}</p>
+        <p className="text-2xl font-semibold text-biru-tua">
           &quot;Duit kutu 200 setiap 5 haribulan&quot;
         </p>
-        <p className="text-xl text-teks/70">
+        <p className="text-xl text-teks/80">
           &quot;Derma masjid setiap Jumaat&quot;
         </p>
       </div>
@@ -472,7 +472,7 @@ export default function VoiceAddPage() {
             <span className="flex h-12 w-12 animate-pulse items-center justify-center rounded-full bg-utama text-white">
               <Mic className="h-7 w-7" aria-hidden="true" />
             </span>
-            <p className="text-2xl font-bold text-utama">
+            <p className="text-2xl font-semibold text-utama">
               {t("listening")}
             </p>
           </div>
@@ -484,13 +484,13 @@ export default function VoiceAddPage() {
       ) : phase === "analyzing" ? (
         <div className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-biru-lembut px-6">
           <Loader2 className="h-8 w-8 animate-spin text-utama" aria-hidden="true" />
-          <p className="text-2xl font-bold text-utama">{t("processing")}</p>
+          <p className="text-2xl font-semibold text-utama">{t("processing")}</p>
         </div>
       ) : (
         <button
           type="button"
           onClick={startListening}
-          className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-utama px-6 text-2xl font-bold text-white shadow-lg shadow-utama/30 transition-colors hover:bg-utama/90 active:scale-[0.98]"
+          className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-utama px-6 text-2xl font-semibold text-white shadow-lg shadow-utama/30 transition-colors hover:bg-utama/90 active:scale-[0.98]"
         >
           <Mic className="h-10 w-10" aria-hidden="true" />
           {t("tap_to_speak")}

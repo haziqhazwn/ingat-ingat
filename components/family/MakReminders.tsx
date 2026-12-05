@@ -172,7 +172,7 @@ export default function MakReminders({
       <button
         type="button"
         onClick={() => setAdding((current) => !current)}
-        className="flex h-12 items-center justify-center gap-2 rounded-xl bg-biru-tua px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-biru/80 active:scale-[0.97]"
+        className="flex h-12 items-center justify-center gap-2 rounded-xl bg-biru-tua px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-biru/80 active:scale-[0.97]"
       >
         <Plus className="h-4 w-4" aria-hidden="true" />
         {t("add_reminder_for_mak")}
@@ -222,7 +222,7 @@ export default function MakReminders({
             <button
               type="submit"
               disabled={saving}
-              className="flex h-11 items-center gap-2 rounded-xl bg-hijau-tua px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hijau-tua/90 disabled:opacity-60"
+              className="flex h-11 items-center gap-2 rounded-xl bg-hijau-tua px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-hijau-tua/90 disabled:opacity-60"
             >
               {saving && (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -233,7 +233,7 @@ export default function MakReminders({
               type="button"
               onClick={() => setAdding(false)}
               disabled={saving}
-              className="h-11 rounded-xl border-2 border-biru/30 bg-white px-4 text-sm font-bold text-teks transition-colors hover:bg-krim disabled:opacity-60"
+              className="h-11 rounded-xl border-2 border-biru/30 bg-white px-4 text-sm font-semibold text-teks transition-colors hover:bg-krim disabled:opacity-60"
             >
               {t("cancel")}
             </button>
@@ -253,7 +253,7 @@ export default function MakReminders({
         <div className="space-y-6">
           {active.length > 0 && (
             <section>
-              <h2 className="text-lg font-bold text-biru-tua">
+              <h2 className="text-lg font-bold tracking-tight text-biru-tua">
                 {t("upcoming")} ({active.length})
               </h2>
               <ul className="mt-3 space-y-3">
@@ -267,14 +267,14 @@ export default function MakReminders({
                     >
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div className="min-w-0 space-y-1">
-                          <p className="truncate text-lg font-bold text-teks">
+                          <p className="truncate text-lg font-semibold text-teks">
                             {reminder.title}
                           </p>
                           <p className="text-sm text-teks/80">
                             {formatMalayDateShort(reminder.reminder_date, lang)}
                           </p>
                           <span
-                            className={`inline-flex items-center rounded-full px-3 py-0.5 text-sm font-bold ${BADGE_STYLES[urgency]}`}
+                            className={`inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold ${BADGE_STYLES[urgency]}`}
                           >
                             {t(badge.key, badge.params)}
                           </span>
@@ -284,7 +284,7 @@ export default function MakReminders({
                         type="button"
                         onClick={() => void sendReminder(reminder)}
                         disabled={busyId === reminder.id}
-                        className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-utama px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-utama/90 active:scale-[0.97] disabled:opacity-60"
+                        className="mt-3 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-utama px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-utama/90 active:scale-[0.97] disabled:opacity-60"
                       >
                         {busyId === reminder.id ? (
                           <Loader2
@@ -305,7 +305,7 @@ export default function MakReminders({
 
           {done.length > 0 && (
             <section>
-              <h2 className="text-lg font-bold text-hijau-tua">
+              <h2 className="text-lg font-bold tracking-tight text-hijau-tua">
                 {t("reminder_done")} ({done.length})
               </h2>
               <ul className="mt-3 space-y-3">
@@ -318,13 +318,13 @@ export default function MakReminders({
                       <Check className="h-5 w-5" aria-hidden="true" />
                     </span>
                     <div className="min-w-0 space-y-1">
-                      <p className="truncate text-base font-bold text-teks">
+                          <p className="truncate text-base font-semibold text-teks">
                         {reminder.title}
                       </p>
                       <p className="text-sm text-teks/80">
                         {formatMalayDateShort(reminder.reminder_date, lang)}
                       </p>
-                      <span className="inline-flex items-center rounded-full bg-white px-3 py-0.5 text-sm font-bold text-hijau-tua ring-1 ring-hijau/30">
+                      <span className="inline-flex items-center rounded-full bg-white px-3 py-0.5 text-sm font-semibold text-hijau-tua ring-1 ring-hijau/30">
                         {t(STATUS_LABELS[reminder.status] ?? "reminder_done")}
                       </span>
                     </div>

@@ -59,13 +59,13 @@ export default function FamilyAddPage() {
         <div className="flex h-20 w-20 items-center justify-center rounded-full bg-hijau text-white shadow-lg">
           <Check className="h-10 w-10" aria-hidden="true" />
         </div>
-        <p className="text-2xl font-bold text-teks">{t("saved_success")}</p>
-        <p className="text-base text-teks/70">
+        <p className="text-2xl font-bold tracking-tight text-teks">{t("saved_success")}</p>
+        <p className="text-base text-teks/80">
           {t("going_to_dashboard")}
         </p>
         <a
           href="/dashboard"
-          className="mt-2 flex h-12 w-full max-w-xs items-center justify-center rounded-2xl bg-utama text-base font-bold text-white shadow-md transition-colors hover:bg-biru"
+          className="mt-2 flex h-12 w-full max-w-xs items-center justify-center rounded-2xl bg-utama text-base font-semibold text-white shadow-md transition-colors hover:bg-biru"
         >
           {t("go_to_dashboard")}
         </a>
@@ -76,7 +76,7 @@ export default function FamilyAddPage() {
   return (
     <div className="flex flex-col gap-6 py-2 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-teks">{t("add_bill_title")}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-teks">{t("add_bill_title")}</h1>
         <Link
           href="/dashboard"
           className="text-sm font-semibold text-utama underline-offset-4 hover:underline"
@@ -182,7 +182,7 @@ export default function FamilyAddPage() {
             placeholder={t("recurrence_placeholder")}
             className="h-12 w-full rounded-2xl border-2 border-biru/30 px-4 text-base focus:border-utama focus:outline-none"
           />
-          <p className="text-xs text-teks/60">
+          <p className="text-sm text-teks/80">
             {t("recurrence_hint")}
           </p>
         </div>
@@ -196,7 +196,7 @@ export default function FamilyAddPage() {
         <button
           type="submit"
           disabled={busy || title.trim() === ""}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-hijau text-base font-bold text-white shadow-md transition-colors hover:bg-hijau/90 disabled:opacity-60"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-hijau text-base font-semibold text-white shadow-md transition-colors hover:bg-hijau/90 disabled:opacity-60"
         >
           {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
           {t("save")}

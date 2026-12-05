@@ -14,7 +14,7 @@ export default function SkeletonList({
       <div className="space-y-6" aria-hidden="true">
         {Array.from({ length: rows }).map((_, index) => (
           <div key={index} className="space-y-3">
-            <div className="h-5 w-32 animate-pulse rounded-full bg-biru/10" />
+            <div className="h-4 w-24 animate-pulse rounded-full bg-biru/10" />
             <div className="animate-pulse space-y-2 rounded-2xl border-2 border-biru/30 bg-white p-4 shadow-sm">
               <div className="h-5 w-2/3 rounded-full bg-biru/10" />
               <div className="h-4 w-1/2 rounded-full bg-biru/10" />
@@ -32,17 +32,17 @@ export default function SkeletonList({
 
   return (
     <div className="space-y-4" aria-hidden="true">
-      <div className="h-8 w-44 animate-pulse rounded-full bg-biru/10" />
+      <div className="h-7 w-40 animate-pulse rounded-full bg-biru/10" />
       {Array.from({ length: rows }).map((_, index) => (
         <div
           key={index}
           className="animate-pulse space-y-3 rounded-2xl border-2 border-biru/30 bg-white p-6 shadow-sm"
         >
           <div className="h-6 w-2/3 rounded-full bg-biru/10" />
-          <div className="h-8 w-1/3 rounded-full bg-biru/10" />
+          <div className="h-7 w-1/3 rounded-full bg-biru/10" />
           <div className="flex items-center gap-2">
-            <div className="h-5 w-24 rounded-full bg-biru/10" />
-            <div className="h-7 w-28 rounded-full bg-biru/10" />
+            <div className="h-4 w-24 rounded-full bg-biru/10" />
+            <div className="h-6 w-28 rounded-full bg-biru/10" />
           </div>
           {buttonPlaceholder && (
             <>

@@ -83,22 +83,22 @@ export default function ManualAddPage() {
         <div className="flex h-24 w-24 items-center justify-center rounded-full bg-hijau-tua text-white shadow-lg">
           <Check className="h-12 w-12" aria-hidden="true" />
         </div>
-        <p className="text-3xl font-bold text-teks">{t("saved_success")}</p>
-        <p className="text-xl text-teks/70">{t("going_to_list")}</p>
+        <p className="text-3xl font-bold tracking-tight text-teks">{t("saved_success")}</p>
+        <p className="text-xl text-teks/80">{t("going_to_list")}</p>
       </div>
     );
   }
 
   return (
     <div className="content-in flex flex-1 flex-col gap-8 py-4 pb-8">
-      <h1 className="text-3xl font-bold text-teks">{t("manual_add_title")}</h1>
+      <h1 className="text-3xl font-bold tracking-tight text-teks">{t("manual_add_title")}</h1>
 
       <form onSubmit={handleSubmit} className="flex flex-1 flex-col gap-8">
         <div className="space-y-6 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-biru/10">
           <div className="space-y-2">
             <label
               htmlFor="manual-title"
-              className="block text-lg font-semibold text-teks"
+              className="type-label block text-teks"
             >
               {t("title")}
             </label>
@@ -117,7 +117,7 @@ export default function ManualAddPage() {
           <div className="space-y-2">
             <label
               htmlFor="manual-category"
-              className="block text-lg font-semibold text-teks"
+              className="type-label block text-teks"
             >
               {t("category")}
             </label>
@@ -140,7 +140,7 @@ export default function ManualAddPage() {
           <div className="space-y-2">
             <label
               htmlFor="manual-amount"
-              className="block text-lg font-semibold text-teks"
+              className="type-label block text-teks"
             >
               {t("amount_rm")}
             </label>
@@ -168,7 +168,7 @@ export default function ManualAddPage() {
           <div className="space-y-2">
             <label
               htmlFor="manual-due"
-              className="block text-lg font-semibold text-teks"
+              className="type-label block text-teks"
             >
               {t("due_date")}
             </label>
@@ -184,7 +184,7 @@ export default function ManualAddPage() {
           <div className="space-y-2">
             <label
               htmlFor="manual-recurrence"
-              className="block text-lg font-semibold text-teks"
+              className="type-label block text-teks"
             >
               {t("ulangan")}
             </label>

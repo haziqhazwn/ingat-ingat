@@ -17,7 +17,7 @@ export default function FamilyRemindersPage() {
 
   return (
     <div className="flex flex-col gap-6 py-2 pb-8">
-      <h1 className="text-2xl font-bold text-teks">
+      <h1 className="text-2xl font-bold tracking-tight text-teks">
         {t("mak_reminders_title")}
       </h1>
 

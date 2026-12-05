@@ -96,7 +96,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
             key={toast.id}
             className={`toast ${
               leavingIds.includes(toast.id) ? "toast-leaving" : ""
-            } pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl px-5 py-3 text-base font-semibold shadow-lg ${
+            } pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl px-5 py-3 text-base font-medium shadow-lg ${
               toast.type === "success"
                 ? "bg-hijau-tua text-white"
                 : "bg-amber-50 text-amber-900 ring-1 ring-amber-300"
@@ -116,7 +116,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
                   toast.action?.onClick();
                   dismissToast(toast.id);
                 }}
-                className="min-h-11 shrink-0 rounded-xl bg-white px-4 py-2 text-base font-bold text-hijau-tua transition-colors hover:bg-krim focus-visible:ring-3 focus-visible:ring-white/60"
+                className="min-h-11 shrink-0 rounded-xl bg-white px-4 py-2 text-base font-semibold text-hijau-tua transition-colors hover:bg-krim focus-visible:ring-3 focus-visible:ring-white/60"
               >
                 {toast.action.label}
               </button>

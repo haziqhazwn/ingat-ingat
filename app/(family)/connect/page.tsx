@@ -151,7 +151,7 @@ export default function ConnectPage() {
   return (
     <div className="flex flex-col gap-6 py-2 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-teks">{t("connect_telegram")}</h1>
+        <h1 className="text-2xl font-bold tracking-tight text-teks">{t("connect_telegram")}</h1>
         <Link
           href="/dashboard"
           className="text-sm font-semibold text-utama underline-offset-4 hover:underline"
@@ -170,7 +170,7 @@ export default function ConnectPage() {
         onSubmit={handleAddMember}
         className="space-y-4 rounded-3xl bg-white p-5 ring-1 ring-biru/10"
       >
-        <p className="text-lg font-bold text-teks">{t("add_family_member")}</p>
+        <p className="text-lg font-semibold text-teks">{t("add_family_member")}</p>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1">
@@ -222,7 +222,7 @@ export default function ConnectPage() {
         <button
           type="submit"
           disabled={busyAdding || newName.trim() === ""}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-utama text-base font-bold text-white shadow-md transition-colors hover:bg-biru disabled:opacity-60"
+          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-utama text-base font-semibold text-white shadow-md transition-colors hover:bg-biru disabled:opacity-60"
         >
           {busyAdding ? (
             <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
@@ -234,13 +234,13 @@ export default function ConnectPage() {
       </form>
 
       {summary === null ? (
-        <p className="text-lg text-teks/70">{loadError ?? t("loading")}</p>
+        <p className="text-lg text-teks/80">{loadError ?? t("loading")}</p>
       ) : summary.members.length === 0 ? (
         <div className="rounded-3xl bg-white p-6 text-center ring-1 ring-biru/10">
           <p className="text-lg font-semibold text-teks">
             {t("no_members")}
           </p>
-          <p className="mt-1 text-sm text-teks/70">
+          <p className="mt-1 text-sm text-teks/80">
             {t("no_members_hint")}
           </p>
         </div>
@@ -259,20 +259,20 @@ export default function ConnectPage() {
               >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <p className="text-lg font-bold text-teks">
+                    <p className="text-lg font-semibold text-teks">
                       {member.name}
                     </p>
-                    <p className="text-sm text-teks/70">
+                    <p className="text-sm text-teks/80">
                       {isMum ? t("role_mak_label") : t("role_family_label")}
                     </p>
                   </div>
                   {isConnected ? (
-                    <span className="flex items-center gap-1.5 rounded-full bg-hijau-lembut px-4 py-1.5 text-sm font-bold text-hijau-tua">
+                    <span className="flex items-center gap-1.5 rounded-full bg-hijau-lembut px-4 py-1.5 text-sm font-semibold text-hijau-tua">
                       <Check className="h-4 w-4" aria-hidden="true" />
                       {t("connected_badge")}
                     </span>
                   ) : (
-                    <span className="rounded-full bg-amber-100 px-4 py-1.5 text-sm font-bold text-amber-800">
+                    <span className="rounded-full bg-amber-100 px-4 py-1.5 text-sm font-semibold text-amber-800">
                       {t("not_connected_badge")}
                     </span>
                   )}
@@ -290,7 +290,7 @@ export default function ConnectPage() {
                             height={220}
                             className="rounded-xl bg-white p-2 ring-1 ring-biru/20"
                           />
-                          <p className="text-center text-xs break-all text-teks/70">
+                          <p className="text-center text-xs break-all text-teks/80">
                             {link}
                           </p>
                         </div>
@@ -298,7 +298,7 @@ export default function ConnectPage() {
                         <button
                           type="button"
                           onClick={() => copyLink(member)}
-                          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-biru-lembut text-sm font-bold text-utama"
+                          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-biru-lembut text-sm font-semibold text-utama"
                         >
                           <Send className="h-4 w-4" aria-hidden="true" />
                           {copiedId === member.id
@@ -307,7 +307,7 @@ export default function ConnectPage() {
                         </button>
 
                         <div className="rounded-2xl bg-biru-lembut p-4 text-sm text-teks">
-                          <p className="font-bold">{t("instructions_title")}</p>
+                          <p className="font-semibold">{t("instructions_title")}</p>
                           <ol className="mt-1 list-decimal space-y-1 pl-5">
                             <li>
                               {t("instructions_open_telegram", { bot: `@${botUsername ?? "bot"}` })}{" "}
@@ -321,7 +321,7 @@ export default function ConnectPage() {
 
                         {isMum && (
                           <div className="rounded-2xl bg-amber-50 p-4 text-sm text-amber-900 ring-1 ring-amber-300">
-                            <p className="font-bold">
+                            <p className="font-semibold">
                               {t("connect_mak_title")}
                             </p>
                             <ol className="mt-1 list-decimal space-y-1 pl-5">
@@ -346,7 +346,7 @@ export default function ConnectPage() {
                         <button
                           type="button"
                           onClick={() => getCode(member)}
-                          className="h-12 w-full rounded-2xl bg-white text-sm font-bold text-utama ring-1 ring-utama/30"
+                          className="h-12 w-full rounded-2xl bg-white text-sm font-semibold text-utama ring-1 ring-utama/30"
                         >
                           {t("get_new_code")}
                         </button>
@@ -356,7 +356,7 @@ export default function ConnectPage() {
                         type="button"
                         onClick={() => getCode(member)}
                         disabled={busyId === member.id}
-                        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-utama text-base font-bold text-white shadow-md transition-colors hover:bg-biru disabled:opacity-60"
+                        className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-utama text-base font-semibold text-white shadow-md transition-colors hover:bg-biru disabled:opacity-60"
                       >
                         {busyId === member.id ? (
                           <Loader2

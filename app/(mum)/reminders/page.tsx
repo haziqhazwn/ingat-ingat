@@ -177,10 +177,10 @@ export default function RemindersPage() {
   return (
     <div className="content-in flex flex-1 flex-col gap-8 py-2 pb-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-3xl font-bold text-teks">{t("reminders_title")}</h1>
+        <h1 className="text-3xl font-bold tracking-tight text-teks">{t("reminders_title")}</h1>
         <Link
           href="/reminder-add"
-          className={`inline-flex min-h-12 items-center gap-2 rounded-2xl bg-biru-tua px-5 text-lg font-bold text-white shadow-md transition-colors hover:bg-biru-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
+          className={`inline-flex min-h-12 items-center gap-2 rounded-2xl bg-biru-tua px-5 text-lg font-semibold text-white shadow-md transition-colors hover:bg-biru-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
         >
           <Bell className="h-6 w-6" aria-hidden="true" />
           {t("reminder_add")}
@@ -191,7 +191,7 @@ export default function RemindersPage() {
         <SkeletonList rows={3} />
       ) : reminders.length === 0 ? (
         <div className="content-in rounded-3xl bg-hijau-lembut p-6 text-center">
-          <p className="text-2xl font-bold text-teks">
+          <p className="text-xl font-semibold text-teks">
             {t("reminders_empty")}
           </p>
         </div>
@@ -199,7 +199,7 @@ export default function RemindersPage() {
         <div className="space-y-10">
           {active.length > 0 && (
             <section>
-              <h2 className="sticky top-16 z-[5] -mx-4 bg-krim px-4 pb-4 pt-2 text-2xl font-bold text-biru-tua">
+              <h2 className="sticky top-16 z-[5] -mx-4 bg-krim px-4 pb-4 pt-2 text-xl font-bold tracking-tight text-biru-tua">
                 {t("upcoming")} ({active.length})
               </h2>
 
@@ -225,14 +225,14 @@ export default function RemindersPage() {
                           />
                         </span>
                         <div className="min-w-0 flex-1 space-y-1.5">
-                          <p className="text-xl font-bold text-teks">
+                          <p className="text-xl font-semibold text-teks">
                             {reminder.title}
                           </p>
-                          <p className="text-lg text-teks/80">
+                          <p className="text-base text-teks/80">
                             {formatMalayDateShort(reminder.reminder_date, lang)}
                           </p>
                           <span
-                            className={`bill-badge inline-flex items-center rounded-full px-3 py-0.5 text-base font-bold ${BADGE_STYLES[urgency]}`}
+                            className={`bill-badge inline-flex items-center rounded-full px-3 py-0.5 text-sm font-semibold ${BADGE_STYLES[urgency]}`}
                           >
                             {t(badge.key, badge.params)}
                           </span>
@@ -243,7 +243,7 @@ export default function RemindersPage() {
                         type="button"
                         onClick={() => markDone(reminder)}
                         disabled={markingId === reminder.id}
-                        className={`mt-4 flex min-h-16 w-full items-center justify-center gap-3 rounded-xl border-2 border-hijau-tua bg-hijau-tua px-6 text-xl font-bold text-white shadow-md transition-colors hover:bg-hijau-tua/90 active:scale-[0.98] disabled:opacity-60 ${FOCUS_RING}`}
+                        className={`mt-4 flex min-h-16 w-full items-center justify-center gap-3 rounded-xl border-2 border-hijau-tua bg-hijau-tua px-6 text-xl font-semibold text-white shadow-md transition-colors hover:bg-hijau-tua/90 active:scale-[0.98] disabled:opacity-60 ${FOCUS_RING}`}
                       >
                         {markingId === reminder.id ? (
                           <>
@@ -269,7 +269,7 @@ export default function RemindersPage() {
 
           {done.length > 0 && (
             <section>
-              <h2 className="sticky top-16 z-[5] -mx-4 bg-krim px-4 pb-4 pt-2 text-2xl font-bold text-hijau-tua">
+              <h2 className="sticky top-16 z-[5] -mx-4 bg-krim px-4 pb-4 pt-2 text-xl font-bold tracking-tight text-hijau-tua">
                 {t("reminder_done")} ({done.length})
               </h2>
 
@@ -283,14 +283,14 @@ export default function RemindersPage() {
                       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-white text-hijau-tua">
                         <Check className="h-7 w-7" aria-hidden="true" />
                       </span>
-                      <div className="min-w-0 flex-1 space-y-1.5">
-                        <p className="text-xl font-bold text-teks">
-                          {reminder.title}
-                        </p>
-                        <p className="text-lg text-teks/80">
-                          {formatMalayDateShort(reminder.reminder_date, lang)}
-                        </p>
-                        <span className="bill-badge inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-0.5 text-base font-bold text-hijau-tua ring-1 ring-hijau/30">
+                        <div className="min-w-0 flex-1 space-y-1.5">
+                          <p className="text-xl font-semibold text-teks">
+                            {reminder.title}
+                          </p>
+                          <p className="text-base text-teks/80">
+                            {formatMalayDateShort(reminder.reminder_date, lang)}
+                          </p>
+                          <span className="bill-badge inline-flex items-center gap-1.5 rounded-full bg-white px-3 py-0.5 text-sm font-semibold text-hijau-tua ring-1 ring-hijau/30">
                           <Check className="h-4 w-4" aria-hidden="true" />
                           {t("reminder_done")}
                         </span>
@@ -307,7 +307,7 @@ export default function RemindersPage() {
       <div className="mt-auto pb-4 text-center">
         <Link
           href="/"
-          className={`inline-flex min-h-16 w-full items-center justify-center rounded-2xl bg-white px-6 text-xl font-bold text-biru-tua ring-1 ring-biru/30 shadow-sm transition-colors hover:bg-biru-lembut active:scale-[0.98] ${FOCUS_RING}`}
+          className={`inline-flex min-h-16 w-full items-center justify-center rounded-2xl bg-white px-6 text-xl font-semibold text-biru-tua ring-1 ring-biru/30 shadow-sm transition-colors hover:bg-biru-lembut active:scale-[0.98] ${FOCUS_RING}`}
         >
           {t("back")}
         </Link>

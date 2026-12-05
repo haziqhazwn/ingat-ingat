@@ -287,19 +287,19 @@ export default function Onboarding() {
                   </div>
                   {isLanguage ? (
                     <div className="space-y-2">
-                      <h2 className="text-3xl font-bold text-teks">
+                      <h2 className="text-3xl font-bold leading-tight tracking-tight text-teks">
                         Pilih bahasa anda
                       </h2>
-                      <p className="text-xl text-teks/70">
+                      <p className="text-xl text-teks/80">
                         Choose your language
                       </p>
                     </div>
                   ) : (
                     <div className="space-y-3">
-                      <h2 className="text-3xl font-bold text-teks">
+                      <h2 className="text-3xl font-bold leading-tight tracking-tight text-teks">
                         {t(slide.titleKey)}
                       </h2>
-                      <p className="text-xl text-teks/70">{t(slide.textKey)}</p>
+                      <p className="text-xl text-teks/80">{t(slide.textKey)}</p>
                     </div>
                   )}
                 </div>
@@ -327,7 +327,7 @@ export default function Onboarding() {
               <button
                 type="button"
                 onClick={() => chooseLanguage("bm")}
-                className={`flex min-h-16 w-full items-center justify-center gap-4 rounded-3xl bg-white px-6 text-2xl font-bold text-teks shadow-sm ring-1 ring-biru/30 transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
+                className={`flex min-h-16 w-full items-center justify-center gap-4 rounded-3xl bg-white px-6 text-2xl font-semibold text-teks shadow-sm ring-1 ring-biru/30 transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
               >
                 <span className="text-3xl" aria-hidden="true">
                   🇲🇾
@@ -337,7 +337,7 @@ export default function Onboarding() {
               <button
                 type="button"
                 onClick={() => chooseLanguage("en")}
-                className={`flex min-h-16 w-full items-center justify-center gap-4 rounded-3xl bg-white px-6 text-2xl font-bold text-teks shadow-sm ring-1 ring-biru/30 transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
+                className={`flex min-h-16 w-full items-center justify-center gap-4 rounded-3xl bg-white px-6 text-2xl font-semibold text-teks shadow-sm ring-1 ring-biru/30 transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
               >
                 <span className="text-3xl" aria-hidden="true">
                   🇬🇧
@@ -349,7 +349,7 @@ export default function Onboarding() {
             <button
               type="button"
               onClick={finish}
-              className={`flex min-h-20 w-full items-center justify-center gap-3 rounded-3xl bg-hijau-tua px-6 text-2xl font-bold text-white shadow-lg shadow-hijau-tua/30 transition duration-150 hover:bg-hijau-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
+              className={`flex min-h-20 w-full items-center justify-center gap-3 rounded-3xl bg-hijau-tua px-6 text-2xl font-semibold text-white shadow-lg shadow-hijau-tua/30 transition duration-150 hover:bg-hijau-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
             >
               {t("onboarding_start")}
               <ArrowRight className="h-7 w-7" aria-hidden="true" />
@@ -358,7 +358,7 @@ export default function Onboarding() {
             <button
               type="button"
               onClick={() => snapTo(step + 1)}
-              className={`flex min-h-20 w-full items-center justify-center gap-3 rounded-3xl bg-biru-tua px-6 text-2xl font-bold text-white shadow-lg shadow-biru-tua/30 transition duration-150 hover:bg-biru-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
+              className={`flex min-h-20 w-full items-center justify-center gap-3 rounded-3xl bg-biru-tua px-6 text-2xl font-semibold text-white shadow-lg shadow-biru-tua/30 transition duration-150 hover:bg-biru-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
             >
               {t("onboarding_next")}
               <ArrowRight className="h-7 w-7" aria-hidden="true" />

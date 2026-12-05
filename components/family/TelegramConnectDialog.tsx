@@ -153,7 +153,7 @@ export default function TelegramConnectDialog({
             </div>
             <h2
               id="telegram-connect-title"
-              className="text-2xl font-bold text-teks"
+              className="text-2xl font-bold tracking-tight text-teks"
             >
               {t("connected_badge")}
             </h2>
@@ -172,7 +172,7 @@ export default function TelegramConnectDialog({
             <button
               type="button"
               onClick={onClose}
-              className="h-12 w-full rounded-2xl border-2 border-biru/30 bg-white text-lg font-bold text-teks transition duration-150 hover:bg-krim active:scale-[0.97]"
+              className="h-12 w-full rounded-2xl border-2 border-biru/30 bg-white text-lg font-semibold text-teks transition duration-150 hover:bg-krim active:scale-[0.97]"
             >
               {t("close")}
             </button>
@@ -185,7 +185,7 @@ export default function TelegramConnectDialog({
               </span>
               <h2
                 id="telegram-connect-title"
-                className="text-xl font-bold text-teks"
+                className="text-xl font-bold tracking-tight text-teks"
               >
                 {isMum ? t("connect_telegram_mak") : t("connect_telegram_title")}
               </h2>
@@ -221,7 +221,7 @@ export default function TelegramConnectDialog({
                 <button
                   type="button"
                   onClick={copyLink}
-                  className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-biru-lembut text-sm font-bold text-utama transition-colors hover:bg-biru/20"
+                  className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-biru-lembut text-sm font-semibold text-utama transition-colors hover:bg-biru/20"
                 >
                   <Send className="h-4 w-4" aria-hidden="true" />
                   {copied ? t("link_copied") : t("copy_link")}
@@ -234,7 +234,7 @@ export default function TelegramConnectDialog({
                       : "bg-biru-lembut text-teks"
                   }`}
                 >
-                  <p className="font-bold">
+                  <p className="font-semibold">
                     {isMum ? t("connect_mak_title") : t("instructions_title")}
                   </p>
                   <p className="mt-1">
@@ -248,7 +248,7 @@ export default function TelegramConnectDialog({
                   type="button"
                   onClick={getCode}
                   disabled={busy}
-                  className="h-11 w-full rounded-2xl bg-white text-sm font-bold text-utama ring-1 ring-utama/30 transition-colors hover:bg-biru-lembut disabled:opacity-60"
+                  className="h-11 w-full rounded-2xl bg-white text-sm font-semibold text-utama ring-1 ring-utama/30 transition-colors hover:bg-biru-lembut disabled:opacity-60"
                 >
                   {t("get_new_code")}
                 </button>
@@ -259,7 +259,7 @@ export default function TelegramConnectDialog({
                 type="button"
                 onClick={getCode}
                 disabled={busy}
-                className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-biru-tua text-lg font-bold text-white shadow-md transition duration-150 hover:bg-biru/80 active:scale-[0.97] disabled:opacity-60"
+                className="flex h-14 w-full items-center justify-center gap-2 rounded-2xl bg-biru-tua text-lg font-semibold text-white shadow-md transition duration-150 hover:bg-biru/80 active:scale-[0.97] disabled:opacity-60"
               >
                 {busy ? (
                   <Loader2 className="h-6 w-6 animate-spin" aria-hidden="true" />
@@ -279,7 +279,7 @@ export default function TelegramConnectDialog({
             <button
               type="button"
               onClick={onClose}
-              className="h-12 w-full rounded-2xl border-2 border-biru/30 bg-white text-lg font-bold text-teks transition duration-150 hover:bg-krim active:scale-[0.97]"
+              className="h-12 w-full rounded-2xl border-2 border-biru/30 bg-white text-lg font-semibold text-teks transition duration-150 hover:bg-krim active:scale-[0.97]"
             >
               {t("close")}
             </button>

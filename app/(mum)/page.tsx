@@ -139,7 +139,7 @@ export default function MumHomePage() {
       >
         <h1
           key={greeting ?? "default"}
-          className="text-3xl font-bold tracking-tight text-teks sm:text-4xl"
+          className="text-4xl font-bold leading-tight tracking-tight text-teks sm:text-5xl"
         >
           {greeting ?? t("greeting_default")}
         </h1>
@@ -167,7 +167,7 @@ export default function MumHomePage() {
             href={makTelegram.link}
             target="_blank"
             rel="noopener noreferrer"
-            className={`flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-biru-tua px-6 text-lg font-bold text-white shadow-md shadow-biru-tua/30 transition duration-150 hover:bg-biru-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
+            className={`flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-biru-tua px-6 text-lg font-semibold text-white shadow-md shadow-biru-tua/30 transition duration-150 hover:bg-biru-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
           >
             <Send className="h-6 w-6" aria-hidden="true" />
             {t("connect_telegram")}
@@ -200,7 +200,7 @@ export default function MumHomePage() {
             {analyzing ? (
               <div
                 aria-live="polite"
-                className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-lembut px-6 text-2xl font-bold text-hijau-tua"
+                className="flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-lembut px-6 text-2xl font-semibold text-hijau-tua"
               >
                 <Loader2 className="h-8 w-8 animate-spin" aria-hidden="true" />
                 {t("reading_letter")}
@@ -209,7 +209,7 @@ export default function MumHomePage() {
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className={`press flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-tua px-6 text-2xl font-bold text-white shadow-lg shadow-hijau-tua/30 hover:bg-hijau-tua/90 ${FOCUS_RING}`}
+                className={`press flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-tua px-6 text-2xl font-semibold text-white shadow-lg shadow-hijau-tua/30 hover:bg-hijau-tua/90 ${FOCUS_RING}`}
               >
                 <Camera className="h-10 w-10" aria-hidden="true" />
                 <span>{t("take_photo")}</span>
@@ -260,20 +260,20 @@ export default function MumHomePage() {
               className="mt-1 h-8 w-8 shrink-0 text-biru-tua"
               aria-hidden="true"
             />
-            <div className="min-w-0 space-y-1">
-              <p className="text-lg font-semibold text-biru-tua">
+            <div className="min-w-0 space-y-1.5">
+              <p className="type-label text-biru-tua">
                 {t("next_bill")}
               </p>
-              <p className="text-2xl font-bold break-words text-teks">
+              <p className="text-2xl font-semibold break-words text-teks">
                 {nextItem.title}
               </p>
               {nextItem.amount !== null && nextItem.amount !== undefined && (
-                <p className="text-xl font-bold text-teks">
+                <p className="text-xl font-semibold tabular-nums text-teks">
                   RM{nextItem.amount.toFixed(2)}
                 </p>
               )}
               {nextItem.due_date && (
-                <p className="text-lg text-teks/80">
+                <p className="text-base text-teks/80">
                   {formatMalayDate(nextItem.due_date, lang)}
                 </p>
               )}
@@ -300,7 +300,7 @@ export default function MumHomePage() {
 
           <Link
             href="/reminder-add"
-            className={`press flex min-h-20 w-full items-center justify-center gap-4 rounded-3xl bg-biru-tua px-6 text-2xl font-bold text-white shadow-lg shadow-biru-tua/30 transition duration-150 hover:bg-biru-tua/90 ${FOCUS_RING}`}
+            className={`press flex min-h-20 w-full items-center justify-center gap-4 rounded-3xl bg-biru-tua px-6 text-2xl font-semibold text-white shadow-lg shadow-biru-tua/30 transition duration-150 hover:bg-biru-tua/90 ${FOCUS_RING}`}
           >
             <Bell className="h-9 w-9" aria-hidden="true" />
             <span>{t("reminder_add")}</span>
