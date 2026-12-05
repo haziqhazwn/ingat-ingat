@@ -1,10 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { authenticateAnyRequest } from "@/lib/api-auth";
 
 export async function DELETE(
-  _request: Request,
+  request: NextRequest,
   { params }: RouteContext<"/api/items/[id]/photo">
 ) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   const { id } = await params;
 
   const admin = getAdminClient();

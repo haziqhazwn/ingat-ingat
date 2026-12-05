@@ -1,9 +1,13 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { authenticateAnyRequest } from "@/lib/api-auth";
 import { speakText, type SpeechLang } from "@/lib/ai/text-to-speech";
 
 const MAX_TEXT_LENGTH = 10000;
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   let body: { text?: unknown; lang?: unknown; language?: unknown };
   try {
     body = (await request.json()) as {

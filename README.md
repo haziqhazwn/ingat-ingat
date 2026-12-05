@@ -104,6 +104,7 @@ family area starts at `/login`.
 | `TELEGRAM_BOT_TOKEN` | from @BotFather |
 | `TELEGRAM_BOT_USERNAME` | bot username without @ |
 | `FAMILY_ACCESS_CODE` | legacy fallback login code (members normally log in with name + password) |
+| `FAMILY_AUTH_SECRET` | HMAC secret signing the family-auth cookies; required for login and Mum's device cookie (generate: `node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"`) |
 | `CRON_SECRET` | bearer token for `/api/reminders/run` |
 | `ILMU_API_KEY` | ILMU API key (vision, chat, TTS) |
 
@@ -139,7 +140,9 @@ it, the dev server blocks the tunnelled JS and buttons appear dead. See the
    sends it as the `Authorization: Bearer` header on every cron request, and
    `/api/reminders/run` rejects anything without it (the family cookie also
    works for manual triggers). Never put the secret inside `vercel.json`,
-   which is committed to the repo.
+   which is committed to the repo. Also set `FAMILY_AUTH_SECRET` — without it
+   login and Mum's device cookie cannot be signed and the app stays locked
+   out.
 4. **Apply the migration** to the production Supabase project
 5. **Register the Telegram webhook** (see below)
 6. **Connect family members** — log in, open Sambung Telegram, add members,

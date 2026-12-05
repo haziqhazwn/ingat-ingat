@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { hasFamilyAccess } from "@/lib/family-session";
+import { authenticateApiRequest } from "@/lib/api-auth";
 import { sendTelegramMessage } from "@/lib/telegram/bot";
 import { memberLanguage, type BotLang } from "@/lib/telegram/messages";
 import { formatMalayDate } from "@/lib/utils/dates";
@@ -36,13 +36,9 @@ function formatItemSummary(
   return `${item.title}, ${amountText}, ${dueLabel} ${dateText}.`;
 }
 
-export async function POST(request: Request) {
-  if (!(await hasFamilyAccess())) {
-    return NextResponse.json(
-      { error: "Tidak dibenarkan. Sila log masuk dahulu." },
-      { status: 401 }
-    );
-  }
+export async function POST(request: NextRequest) {
+  const auth = await authenticateApiRequest(request);
+  if (auth instanceof NextResponse) return auth;
 
   let body: RemindBody;
   try {
@@ -69,10 +65,18 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "Item tidak dijumpai." }, { status: 404 });
   }
 
+  // The nudge must come from the signed-in member's own account.
   const memberId =
     typeof body.member_id === "string" && body.member_id !== ""
       ? body.member_id
       : null;
+
+  if (!memberId || memberId !== auth.memberId) {
+    return NextResponse.json(
+      { error: "Sesi tidak sah. Sila log masuk semula." },
+      { status: 401 }
+    );
+  }
 
   const { data: sibling } = memberId
     ? await supabase

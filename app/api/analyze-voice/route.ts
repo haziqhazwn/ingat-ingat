@@ -1,10 +1,14 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { authenticateAnyRequest } from "@/lib/api-auth";
 import { chatCompletion } from "@/lib/ai/ai";
 import { parseVoiceDraft } from "@/lib/ai/voice";
 
 const MAX_TEXT_LENGTH = 500;
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   let body: { text?: unknown };
   try {
     body = (await request.json()) as { text?: unknown };

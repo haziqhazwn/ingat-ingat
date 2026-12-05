@@ -1,11 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { authenticateAnyRequest } from "@/lib/api-auth";
 import { parseReminderUpdates } from "@/lib/reminders-server";
 
 export async function PATCH(
-  request: Request,
+  request: NextRequest,
   { params }: RouteContext<"/api/reminders/[id]">
 ) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   const { id } = await params;
 
   let body: unknown;
@@ -44,9 +48,12 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: NextRequest,
   { params }: RouteContext<"/api/reminders/[id]">
 ) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   const { id } = await params;
 
   const admin = getAdminClient();

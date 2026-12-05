@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { hasFamilyAccess } from "@/lib/family-session";
+import { authenticateApiRequest } from "@/lib/api-auth";
 import { sendTelegramMessage } from "@/lib/telegram/bot";
 import {
   memberLanguage,
@@ -13,15 +13,11 @@ type NotifyBody = {
 };
 
 export async function POST(
-  request: Request,
+  request: NextRequest,
   { params }: RouteContext<"/api/reminders/[id]/notify">
 ) {
-  if (!(await hasFamilyAccess())) {
-    return NextResponse.json(
-      { error: "Tidak dibenarkan. Sila log masuk dahulu." },
-      { status: 401 }
-    );
-  }
+  const auth = await authenticateApiRequest(request);
+  if (auth instanceof NextResponse) return auth;
 
   const { id } = await params;
 
@@ -36,6 +32,13 @@ export async function POST(
     typeof body.member_id === "string" && body.member_id !== ""
       ? body.member_id
       : null;
+
+  if (!memberId || memberId !== auth.memberId) {
+    return NextResponse.json(
+      { error: "Sesi tidak sah. Sila log masuk semula." },
+      { status: 401 }
+    );
+  }
 
   const admin = getAdminClient();
   if (admin.error) return admin.error;

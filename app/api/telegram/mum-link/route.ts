@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { authenticateAnyRequest } from "@/lib/api-auth";
 import { generateLinkCode } from "@/lib/telegram/bot";
 
 type MumLinkResponse = {
@@ -7,7 +8,10 @@ type MumLinkResponse = {
   link: string | null;
 };
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   const admin = getAdminClient();
   if (admin.error) return admin.error;
   const supabase = admin.client;

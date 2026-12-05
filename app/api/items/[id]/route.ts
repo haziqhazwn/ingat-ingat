@@ -1,11 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { authenticateAnyRequest } from "@/lib/api-auth";
 import { parseItemUpdates } from "@/lib/items-server";
 
 export async function GET(
-  _request: Request,
+  request: NextRequest,
   { params }: RouteContext<"/api/items/[id]">
 ) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   const { id } = await params;
 
   const admin = getAdminClient();
@@ -33,9 +37,12 @@ export async function GET(
 }
 
 export async function PATCH(
-  request: Request,
+  request: NextRequest,
   { params }: RouteContext<"/api/items/[id]">
 ) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   const { id } = await params;
 
   let body: unknown;
@@ -74,9 +81,12 @@ export async function PATCH(
 }
 
 export async function DELETE(
-  _request: Request,
+  request: NextRequest,
   { params }: RouteContext<"/api/items/[id]">
 ) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   const { id } = await params;
 
   const admin = getAdminClient();

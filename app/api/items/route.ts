@@ -1,11 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { authenticateAnyRequest } from "@/lib/api-auth";
 import { isItemStatus, parseItemUpdates, uploadLetterPhoto } from "@/lib/items-server";
 import type { Database } from "@/lib/supabase/types";
 
 type ItemInsert = Database["public"]["Tables"]["items"]["Insert"];
 
-export async function GET(request: Request) {
+export async function GET(request: NextRequest) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   const status = new URL(request.url).searchParams.get("status");
 
   if (status && !isItemStatus(status)) {
@@ -34,7 +38,10 @@ export async function GET(request: Request) {
   return NextResponse.json({ items: data });
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   let body: unknown;
   try {
     body = await request.json();
@@ -117,7 +124,10 @@ export async function POST(request: Request) {
   return NextResponse.json({ item: data }, { status: 201 });
 }
 
-export async function PATCH(request: Request) {
+export async function PATCH(request: NextRequest) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   let body: unknown;
   try {
     body = await request.json();

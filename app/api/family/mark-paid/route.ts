@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { hasFamilyAccess } from "@/lib/family-session";
+import { authenticateApiRequest } from "@/lib/api-auth";
 import { sendTelegramMessage } from "@/lib/telegram/bot";
 import {
   isMakBotRole,
@@ -17,13 +17,9 @@ type MarkPaidBody = {
 const MAK_NOT_CONNECTED_WARNING =
   "Mak belum sambung Telegram. Sila mak sambungkan dahulu.";
 
-export async function POST(request: Request) {
-  if (!(await hasFamilyAccess())) {
-    return NextResponse.json(
-      { error: "Tidak dibenarkan. Sila log masuk dahulu." },
-      { status: 401 }
-    );
-  }
+export async function POST(request: NextRequest) {
+  const auth = await authenticateApiRequest(request);
+  if (auth instanceof NextResponse) return auth;
 
   let body: MarkPaidBody;
   try {
@@ -36,10 +32,19 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "item_id diperlukan." }, { status: 400 });
   }
 
+  // The payer must be the signed-in member: the token binds the action to
+  // the account that performed it, not whoever the client claims.
   const memberId =
     typeof body.member_id === "string" && body.member_id !== ""
       ? body.member_id
       : null;
+
+  if (!memberId || memberId !== auth.memberId) {
+    return NextResponse.json(
+      { error: "Sesi tidak sah. Sila log masuk semula." },
+      { status: 401 }
+    );
+  }
 
   const admin = getAdminClient();
   if (admin.error) return admin.error;

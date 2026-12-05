@@ -1,19 +1,15 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { hasFamilyAccess } from "@/lib/family-session";
+import { authenticateApiRequest } from "@/lib/api-auth";
 import { generateLinkCode } from "@/lib/telegram/bot";
 
 type ConnectRequestBody = {
   memberId?: string;
 };
 
-export async function POST(request: Request) {
-  if (!(await hasFamilyAccess())) {
-    return NextResponse.json(
-      { error: "Tidak dibenarkan. Sila log masuk dahulu." },
-      { status: 401 }
-    );
-  }
+export async function POST(request: NextRequest) {
+  const auth = await authenticateApiRequest(request);
+  if (auth instanceof NextResponse) return auth;
 
   let body: ConnectRequestBody;
   try {
@@ -26,6 +22,25 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "memberId is required" }, { status: 400 });
   }
 
+  // Members can generate connect links for themselves or for Mak (whose
+  // member record has no account of her own); anything else is rejected.
+  const admin = getAdminClient();
+  if (admin.error) return admin.error;
+  const supabase = admin.client;
+
+  const { data: target } = await supabase
+    .from("family_members")
+    .select("id, role")
+    .eq("id", body.memberId)
+    .maybeSingle();
+
+  if (!target || (target.id !== auth.memberId && target.role !== "mum")) {
+    return NextResponse.json(
+      { error: "Tidak dibenarkan untuk ahli ini." },
+      { status: 403 }
+    );
+  }
+
   const botUsername = process.env.TELEGRAM_BOT_USERNAME;
   if (!botUsername) {
     return NextResponse.json(
@@ -34,9 +49,6 @@ export async function POST(request: Request) {
     );
   }
 
-  const admin = getAdminClient();
-  if (admin.error) return admin.error;
-  const supabase = admin.client;
   const linkCode = generateLinkCode();
 
   const { data: member, error } = await supabase

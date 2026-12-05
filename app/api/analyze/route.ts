@@ -1,9 +1,13 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
+import { authenticateAnyRequest } from "@/lib/api-auth";
 import { analyzeLetter, imageToBase64 } from "@/lib/ai/analyze-letter";
 
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   let formData: FormData;
   try {
     formData = await request.formData();

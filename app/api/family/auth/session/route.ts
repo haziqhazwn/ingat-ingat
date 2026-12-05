@@ -1,15 +1,19 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { grantFamilyAccess } from "@/lib/family-session";
+import { grantFamilyAccessFor } from "@/lib/family-session";
+import { authenticateApiRequest } from "@/lib/api-auth";
 
 const MEMBER_COLUMNS = "id, name, role, phone, telegram_chat_id, link_code";
 
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
+// Session refresh only: the ?id= param must match the member already holding
+// a valid signed cookie. This endpoint never grants access on its own —
+// otherwise any UUID would mint a gate cookie.
 export async function GET(request: Request) {
+  const auth = await authenticateApiRequest(request as Parameters<typeof authenticateApiRequest>[0]);
+  if (auth instanceof NextResponse) return auth;
+
   const id = new URL(request.url).searchParams.get("id") ?? "";
-  if (!UUID_PATTERN.test(id)) {
+  if (id !== auth.memberId) {
     return NextResponse.json(
       { error: "Sesi tidak sah. Sila log masuk semula." },
       { status: 401 }
@@ -25,7 +29,6 @@ export async function GET(request: Request) {
     .select(MEMBER_COLUMNS)
     .eq("id", id)
     .neq("role", "mum")
-    .not("password", "is", null)
     .maybeSingle();
 
   if (!member) {
@@ -35,5 +38,9 @@ export async function GET(request: Request) {
     );
   }
 
-  return grantFamilyAccess(NextResponse.json({ member }));
+  // Refresh the signed cookie so a long-lived browser session keeps working
+  // as long as it is actively used.
+  await grantFamilyAccessFor(member.id);
+
+  return NextResponse.json({ member });
 }

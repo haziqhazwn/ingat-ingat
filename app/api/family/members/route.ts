@@ -1,6 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { hasFamilyAccess } from "@/lib/family-session";
+import { authenticateApiRequest } from "@/lib/api-auth";
 import { generateLinkCode } from "@/lib/telegram/bot";
 
 type CreateMemberBody = {
@@ -10,13 +10,9 @@ type CreateMemberBody = {
 
 const MAX_NAME_LENGTH = 100;
 
-export async function GET() {
-  if (!(await hasFamilyAccess())) {
-    return NextResponse.json(
-      { error: "Tidak dibenarkan. Sila log masuk dahulu." },
-      { status: 401 }
-    );
-  }
+export async function GET(request: NextRequest) {
+  const auth = await authenticateApiRequest(request);
+  if (auth instanceof NextResponse) return auth;
 
   const admin = getAdminClient();
   if (admin.error) return admin.error;
@@ -37,13 +33,9 @@ export async function GET() {
   return NextResponse.json({ members: data ?? [] });
 }
 
-export async function POST(request: Request) {
-  if (!(await hasFamilyAccess())) {
-    return NextResponse.json(
-      { error: "Tidak dibenarkan. Sila log masuk dahulu." },
-      { status: 401 }
-    );
-  }
+export async function POST(request: NextRequest) {
+  const auth = await authenticateApiRequest(request);
+  if (auth instanceof NextResponse) return auth;
 
   let body: CreateMemberBody;
   try {

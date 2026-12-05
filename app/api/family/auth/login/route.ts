@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { clearFamilyAccess, grantFamilyAccess } from "@/lib/family-session";
+import { clearFamilyAccess, grantFamilyAccessFor } from "@/lib/family-session";
 import { verifyPassword } from "@/lib/utils/passwords";
 
 const MEMBER_COLUMNS = "id, name, role, phone, telegram_chat_id, link_code, password";
@@ -59,18 +59,25 @@ export async function POST(request: Request) {
     );
   }
 
-  return grantFamilyAccess(
-    NextResponse.json({
-      member: {
-        id: match.id,
-        name: match.name,
-        role: match.role,
-        phone: match.phone,
-        telegram_chat_id: match.telegram_chat_id,
-        link_code: match.link_code,
-      },
-    })
-  );
+  const granted = await grantFamilyAccessFor(match.id);
+  if (!granted) {
+    console.error("Signing family token failed: FAMILY_AUTH_SECRET missing");
+    return NextResponse.json(
+      { error: "Tidak dapat log masuk. Sila cuba lagi." },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({
+    member: {
+      id: match.id,
+      name: match.name,
+      role: match.role,
+      phone: match.phone,
+      telegram_chat_id: match.telegram_chat_id,
+      link_code: match.link_code,
+    },
+  });
 }
 
 export async function DELETE() {

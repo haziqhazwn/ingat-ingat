@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
-import { grantFamilyAccess } from "@/lib/family-session";
+import { grantFamilyAccessFor } from "@/lib/family-session";
 import { generateLinkCode } from "@/lib/telegram/bot";
 import { hashPassword } from "@/lib/utils/passwords";
 
@@ -97,9 +97,8 @@ export async function POST(request: Request) {
       );
     }
 
-    return grantFamilyAccess(
-      NextResponse.json({ member: claimed }, { status: 201 })
-    );
+    await grantFamilyAccessFor(claimed.id);
+    return NextResponse.json({ member: claimed }, { status: 201 });
   }
 
   const { data: member, error } = await supabase
@@ -122,7 +121,6 @@ export async function POST(request: Request) {
     );
   }
 
-  return grantFamilyAccess(
-    NextResponse.json({ member }, { status: 201 })
-  );
+  await grantFamilyAccessFor(member.id);
+  return NextResponse.json({ member }, { status: 201 });
 }

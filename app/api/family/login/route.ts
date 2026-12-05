@@ -1,10 +1,5 @@
 import { NextResponse } from "next/server";
-import {
-  FAMILY_COOKIE_NAME,
-  FAMILY_COOKIE_VALUE,
-} from "@/lib/family-auth";
-
-const COOKIE_MAX_AGE_SECONDS = 60 * 60 * 24 * 30;
+import { clearFamilyAccess, grantFamilyAccessFor } from "@/lib/family-session";
 
 export async function POST(request: Request) {
   let body: { code?: unknown };
@@ -32,23 +27,20 @@ export async function POST(request: Request) {
     );
   }
 
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set(FAMILY_COOKIE_NAME, FAMILY_COOKIE_VALUE, {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: COOKIE_MAX_AGE_SECONDS,
-  });
-  return res;
+  // No member account is tied to the code login, so the token subject is the
+  // shared "code" identity; it still requires the valid code to obtain.
+  const granted = await grantFamilyAccessFor("code");
+  if (!granted) {
+    console.error("Signing family token failed: FAMILY_AUTH_SECRET missing");
+    return NextResponse.json(
+      { error: "Tidak dapat log masuk. Sila cuba lagi." },
+      { status: 500 }
+    );
+  }
+
+  return NextResponse.json({ ok: true });
 }
 
 export async function DELETE() {
-  const res = NextResponse.json({ ok: true });
-  res.cookies.set(FAMILY_COOKIE_NAME, "", {
-    httpOnly: true,
-    sameSite: "lax",
-    path: "/",
-    maxAge: 0,
-  });
-  return res;
+  return clearFamilyAccess(NextResponse.json({ ok: true }));
 }

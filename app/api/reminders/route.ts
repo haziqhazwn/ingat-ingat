@@ -1,9 +1,13 @@
-import { NextResponse } from "next/server";
+import { NextResponse, type NextRequest } from "next/server";
 import { getAdminClient } from "@/lib/supabase/admin";
+import { authenticateAnyRequest } from "@/lib/api-auth";
 import { parseReminderUpdates } from "@/lib/reminders-server";
 import type { ReminderInsert } from "@/lib/reminders-server";
 
-export async function GET() {
+export async function GET(request: NextRequest) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   const admin = getAdminClient();
   if (admin.error) return admin.error;
   const supabase = admin.client;
@@ -25,7 +29,10 @@ export async function GET() {
   return NextResponse.json({ reminders: data });
 }
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
+  const auth = await authenticateAnyRequest(request);
+  if (auth instanceof NextResponse) return auth;
+
   let body: unknown;
   try {
     body = await request.json();
