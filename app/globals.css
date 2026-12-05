@@ -172,16 +172,12 @@ a {
 @keyframes section-in {
   from {
     opacity: 0;
-    translate: 0 12px;
+    translate: 0 10px;
   }
 }
 
 .section-in {
-  animation: section-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.section-in-delay {
-  animation-delay: 0.09s;
+  animation: section-in 220ms var(--ease-out) calc(var(--stagger, 0) * 70ms) both;
 }
 
 /* 1. Physical press: scale down + content blurs while held */

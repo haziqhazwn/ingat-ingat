@@ -11,7 +11,8 @@ Plans produced by `improve-animations`. Execute with any agent, or `improve-anim
 | 005 | [Onboarding step transitions](005-onboarding-step-transitions.md) | LOW | DONE |
 | 006 | [Dashboard press feedback](006-dashboard-press-feedback.md) | LOW | DONE |
 | 007 | [Skeleton → content fade](007-skeleton-content-fade.md) | LOW | DONE |
+| 008 | [Home screen staggered entrance](008-home-screen-staggered-entrance.md) | LOW | DONE |
 
 ## Recommended order
 
-All plans are DONE. Nothing pending.
+All plans executed.

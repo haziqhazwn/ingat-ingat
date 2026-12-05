@@ -109,10 +109,13 @@ export default function MumHomePage() {
     <div className="content-in flex flex-1 flex-col gap-10 py-6">
       <Onboarding />
 
-      <div className="space-y-2 text-center">
+      <div
+        className="section-in space-y-2 text-center"
+        style={{ "--stagger": 0 } as React.CSSProperties}
+      >
         <h1
           key={greeting ?? "default"}
-          className="section-in text-3xl font-bold tracking-tight text-teks sm:text-4xl"
+          className="text-3xl font-bold tracking-tight text-teks sm:text-4xl"
         >
           {greeting ?? t("greeting_default")}
         </h1>
@@ -133,6 +136,7 @@ export default function MumHomePage() {
         <section
           aria-labelledby="section-bills"
           className="section-in rounded-3xl bg-white p-5 shadow-sm ring-1 ring-biru/10"
+          style={{ "--stagger": 1 } as React.CSSProperties}
         >
           <div className="mb-4 flex items-center gap-3">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-hijau-lembut text-hijau-tua">
@@ -194,6 +198,7 @@ export default function MumHomePage() {
         {itemsLoading ? (
           <div
             className="section-in min-h-[11rem] animate-pulse space-y-3 rounded-3xl bg-white/60 p-6 ring-1 ring-biru/10"
+            style={{ "--stagger": 2 } as React.CSSProperties}
             aria-hidden="true"
           >
             <div className="h-5 w-32 rounded-full bg-biru/25" />
@@ -201,7 +206,10 @@ export default function MumHomePage() {
             <div className="h-6 w-2/5 rounded-full bg-biru/25" />
           </div>
         ) : nextItem ? (
-          <div className="section-in flex min-h-[11rem] items-start gap-4 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-biru/10">
+          <div
+            className="section-in flex min-h-[11rem] items-start gap-4 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-biru/10"
+            style={{ "--stagger": 2 } as React.CSSProperties}
+          >
             <Calendar
               className="mt-1 h-8 w-8 shrink-0 text-biru-tua"
               aria-hidden="true"
@@ -229,7 +237,8 @@ export default function MumHomePage() {
 
         <section
           aria-labelledby="section-reminders"
-          className="section-in section-in-delay rounded-3xl bg-biru-lembut/70 p-5 ring-1 ring-biru/20"
+          className="section-in rounded-3xl bg-biru-lembut/70 p-5 ring-1 ring-biru/20"
+          style={{ "--stagger": 3 } as React.CSSProperties}
         >
           <div className="mb-4 flex items-center gap-3">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-white text-biru-tua shadow-sm">

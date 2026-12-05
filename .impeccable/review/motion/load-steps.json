@@ -1,0 +1,6 @@
+[
+  {"click": "a[href='/manual-add']"},
+  {"wait": 1200},
+  {"click": "a[href='/']"},
+  {"wait": 200}
+]
