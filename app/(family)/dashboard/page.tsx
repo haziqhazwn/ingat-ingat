@@ -5,6 +5,9 @@ import Link from "next/link";
 import { AlertTriangle, Bell, Check, CheckCircle2, ImageOff, Link2, Loader2, Pencil, Plus, RefreshCw, Send, Trash2 } from "lucide-react";
 import BackHomeLink from "@/components/BackHomeLink";
 import SkeletonList from "@/components/SkeletonList";
+import TelegramConnectDialog, {
+  type ConnectTarget,
+} from "@/components/family/TelegramConnectDialog";
 import { useToast } from "@/components/Toast";
 import { MEMBER_ID_STORAGE_KEY, type SessionMember } from "@/lib/member-session";
 import { categoryLabel, isItemCategory, ITEM_CATEGORIES } from "@/lib/items";
@@ -86,6 +89,10 @@ export default function FamilyDashboardPage() {
   const [deleteConfirm, setDeleteConfirm] = useState<DeleteConfirm | null>(
     null
   );
+  const [connectTarget, setConnectTarget] = useState<ConnectTarget | null>(
+    null
+  );
+  const autoOpenCheckedRef = useRef(false);
   const { t } = useLanguage();
   const { showToast } = useToast();
 
@@ -115,6 +122,19 @@ export default function FamilyDashboardPage() {
           if (cancelled) return;
           if (result.summary) {
             setSummary(result.summary);
+            if (!autoOpenCheckedRef.current) {
+              autoOpenCheckedRef.current = true;
+              if (member.telegram_chat_id === null) {
+                setConnectTarget(member);
+              } else {
+                const mum = result.summary.members.find(
+                  (entry) =>
+                    entry.role.toLowerCase() === "mum" &&
+                    entry.telegram_chat_id === null
+                );
+                if (mum) setConnectTarget(mum);
+              }
+            }
           } else {
             setLoadError(result.error ?? t("load_error"));
           }
@@ -161,6 +181,15 @@ export default function FamilyDashboardPage() {
     }
   }
 
+  async function handleConnected() {
+    const [member, result] = await Promise.all([
+      refreshMySession(),
+      fetchFamilySummary(),
+    ]);
+    if (member) setMe(member);
+    if (result.summary) setSummary(result.summary);
+  }
+
   async function reload() {
     setRefreshing(true);
     try {
@@ -176,12 +205,15 @@ export default function FamilyDashboardPage() {
     }
   }
 
-  const mumName = useMemo(() => {
-    const mum = summary?.members.find(
-      (member) => member.role.toLowerCase() === "mum"
+  const mumMember = useMemo(() => {
+    return (
+      summary?.members.find(
+        (member) => member.role.toLowerCase() === "mum"
+      ) ?? null
     );
-    return mum?.name ?? "Mak";
   }, [summary]);
+
+  const mumName = mumMember?.name ?? "Mak";
 
   const stats = useMemo(() => {
     const unpaid = (summary?.items ?? []).filter(
@@ -568,42 +600,64 @@ export default function FamilyDashboardPage() {
       )}
 
       {me && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 border-biru/30 bg-white p-4 shadow-sm">
-          {me.telegram_chat_id !== null ? (
-            <>
-              <p className="flex items-center gap-2 text-sm font-semibold text-hijau-tua">
-                <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
-                {t("telegram_connected")}
-              </p>
-              <button
-                type="button"
-                onClick={checkTelegramConnection}
-                disabled={checkingTelegram}
-                className="flex h-10 items-center gap-2 rounded-xl bg-biru-lembut px-4 text-sm font-bold text-biru-tua ring-1 ring-biru/30 transition-colors hover:bg-biru/20 disabled:opacity-60"
-              >
-                {checkingTelegram ? (
-                  <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                ) : (
-                  <RefreshCw className="h-4 w-4" aria-hidden="true" />
-                )}
-                {t("check_connection")}
-              </button>
-            </>
-          ) : (
-            <>
-              <p className="flex items-center gap-2 text-sm font-semibold text-teks">
-                <Link2 className="h-5 w-5 text-teks/50" aria-hidden="true" />
-                {t("telegram_not_connected")}
-              </p>
-              <Link
-                href="/connect"
-                className="flex h-10 items-center gap-2 rounded-xl bg-biru-tua px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-biru/80"
-              >
-                <Link2 className="h-4 w-4" aria-hidden="true" />
-                {t("connect_telegram")}
-              </Link>
-            </>
-          )}
+        <div className="rounded-2xl border-2 border-biru/30 bg-white p-4 shadow-sm">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            {me.telegram_chat_id !== null ? (
+              <>
+                <p className="flex items-center gap-2 text-sm font-semibold text-hijau-tua">
+                  <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+                  {t("telegram_connected")}
+                </p>
+                <button
+                  type="button"
+                  onClick={checkTelegramConnection}
+                  disabled={checkingTelegram}
+                  className="flex h-10 items-center gap-2 rounded-xl bg-biru-lembut px-4 text-sm font-bold text-biru-tua ring-1 ring-biru/30 transition-colors hover:bg-biru/20 disabled:opacity-60"
+                >
+                  {checkingTelegram ? (
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                  ) : (
+                    <RefreshCw className="h-4 w-4" aria-hidden="true" />
+                  )}
+                  {t("check_connection")}
+                </button>
+              </>
+            ) : (
+              <>
+                <p className="flex items-center gap-2 text-sm font-semibold text-teks">
+                  <Link2 className="h-5 w-5 text-teks/50" aria-hidden="true" />
+                  {t("telegram_not_connected")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setConnectTarget(me)}
+                  className="flex h-10 items-center gap-2 rounded-xl bg-biru-tua px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-biru/80"
+                >
+                  <Link2 className="h-4 w-4" aria-hidden="true" />
+                  {t("connect_telegram")}
+                </button>
+              </>
+            )}
+          </div>
+
+          {mumMember &&
+            mumMember.id !== me.id &&
+            mumMember.telegram_chat_id === null && (
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-3 border-t border-biru/20 pt-3">
+                <p className="flex items-center gap-2 text-sm font-semibold text-teks/80">
+                  <Send className="h-4 w-4 text-teks/50" aria-hidden="true" />
+                  {t("connect_telegram_mak")}
+                </p>
+                <button
+                  type="button"
+                  onClick={() => setConnectTarget(mumMember)}
+                  className="flex h-10 items-center gap-2 rounded-xl bg-hijau-tua px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hijau-tua/90"
+                >
+                  <Link2 className="h-4 w-4" aria-hidden="true" />
+                  {t("connect_telegram")}
+                </button>
+              </div>
+            )}
         </div>
       )}
 
@@ -682,6 +736,15 @@ export default function FamilyDashboardPage() {
             </section>
           ))}
         </div>
+      )}
+
+      {connectTarget && (
+        <TelegramConnectDialog
+          member={connectTarget}
+          botUsername={summary?.botUsername ?? null}
+          onClose={() => setConnectTarget(null)}
+          onConnected={handleConnected}
+        />
       )}
 
       {paidConfirmItem && (

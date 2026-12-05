@@ -102,6 +102,13 @@ const bm = {
   login_page_note: "Halaman ini untuk anak-anak sahaja. Mak tidak perlu log masuk.",
   login_error: "Tidak dapat log masuk. Sila cuba lagi.",
   connect_telegram: "Sambung Telegram",
+  connect_telegram_title: "Sambung Telegram anda",
+  connect_telegram_body:
+    "Anda perlu sambungkan Telegram untuk menerima peringatan.",
+  connect_instruction: "Buka Telegram, cari {bot}, atau tekan pautan di atas.",
+  connect_mak_instruction:
+    "Mak perlu buka Telegram dan tekan Start. Anda boleh bantu Mak dengan membuka pautan ini di telefon Mak.",
+  telegram_already_connected: "Telegram anda sudah disambung.",
   add_bill: "Tambah bil",
   add_bill_title: "Tambah Bil",
   add_bill_first: "Tambah bil pertama",
@@ -330,6 +337,13 @@ const en: Record<TranslationKey, string> = {
   login_page_note: "This page is for children only. Mak doesn't need to log in.",
   login_error: "Could not log in. Please try again.",
   connect_telegram: "Connect Telegram",
+  connect_telegram_title: "Connect your Telegram",
+  connect_telegram_body:
+    "You need to connect Telegram to receive reminders.",
+  connect_instruction: "Open Telegram, find {bot}, or tap the link above.",
+  connect_mak_instruction:
+    "Mak needs to open Telegram and press Start. You can help Mak by opening this link on Mak's phone.",
+  telegram_already_connected: "Your Telegram is already connected.",
   add_bill: "Add bill",
   add_bill_title: "Add Bill",
   add_bill_first: "Add the first bill",
