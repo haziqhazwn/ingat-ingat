@@ -648,7 +648,8 @@ export default function FamilyDashboardPage() {
               <h2
                 className={`sticky top-16 z-[5] -mx-4 bg-krim px-4 pb-3 pt-2 text-lg font-bold ${section.headerClass}`}
               >
-                {section.title} ({section.items.length})
+                {section.title} - {section.items.length}{" "}
+                {section.items.length === 1 ? "item" : "items"}
               </h2>
               <ul className="space-y-3">
                 {section.items.map((item) => (
