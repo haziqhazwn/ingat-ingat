@@ -1,12 +1,12 @@
 import { NextResponse } from "next/server";
-import { speakText } from "@/lib/ai/text-to-speech";
+import { speakText, type SpeechLang } from "@/lib/ai/text-to-speech";
 
 const MAX_TEXT_LENGTH = 10000;
 
 export async function POST(request: Request) {
-  let body: { text?: unknown };
+  let body: { text?: unknown; lang?: unknown };
   try {
-    body = (await request.json()) as { text?: unknown };
+    body = (await request.json()) as { text?: unknown; lang?: unknown };
   } catch {
     return NextResponse.json(
       { error: "Permintaan tidak sah." },
@@ -25,8 +25,10 @@ export async function POST(request: Request) {
     );
   }
 
+  const lang: SpeechLang = body.lang === "en" ? "en" : "bm";
+
   try {
-    const audio = await speakText(text.trim());
+    const audio = await speakText(text.trim(), lang);
     return new NextResponse(await audio.arrayBuffer(), {
       headers: {
         "Content-Type": audio.type || "audio/mpeg",

@@ -443,7 +443,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
             onClick={() => {
               vibrate();
               if (speech.state === "idle" && letter) {
-                speech.speak(buildLetterSpeechText(letter));
+                speech.speak(buildLetterSpeechText(letter, lang), null, lang);
               } else {
                 speech.stop();
               }

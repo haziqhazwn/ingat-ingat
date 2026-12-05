@@ -4,7 +4,17 @@ const DEFAULT_ILMU_BASE_URL = "https://api.ilmu.ai/v1";
 const DEFAULT_TTS_MODEL = "ilmu-tts-v2.1";
 const DEFAULT_TTS_VOICE = "voice_1";
 
-export async function speakText(text: string): Promise<Blob> {
+export type SpeechLang = "bm" | "en";
+
+const API_LANGUAGE: Record<SpeechLang, string> = {
+  bm: "ms",
+  en: "en",
+};
+
+export async function speakText(
+  text: string,
+  lang: SpeechLang = "bm"
+): Promise<Blob> {
   const apiKey = process.env.ILMU_API_KEY;
   if (!apiKey) {
     throw new Error("ILMU_API_KEY is not set");
@@ -24,7 +34,7 @@ export async function speakText(text: string): Promise<Blob> {
       model,
       input: text,
       voice,
-      language: "ms",
+      language: API_LANGUAGE[lang],
       response_format: "mp3",
     }),
   });

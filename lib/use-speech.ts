@@ -1,10 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { Language } from "@/lib/i18n";
 
 export type SpeechState = "idle" | "loading" | "speaking";
 
 const VOICES_TIMEOUT_MS = 700;
+
+const BROWSER_TTS_LANG: Record<Language, string> = {
+  bm: "ms-MY",
+  en: "en-US",
+};
 
 export function useSpeech() {
   const [state, setState] = useState<SpeechState>("idle");
@@ -52,9 +58,9 @@ export function useSpeech() {
   }, [cleanupAudio]);
 
   const speakWithBrowser = useCallback(
-    (text: string, voice: SpeechSynthesisVoice | null) => {
+    (text: string, voice: SpeechSynthesisVoice | null, lang: Language) => {
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = "ms-MY";
+      utterance.lang = BROWSER_TTS_LANG[lang];
       if (voice) {
         utterance.voice = voice;
       }
@@ -66,7 +72,7 @@ export function useSpeech() {
   );
 
   const speak = useCallback(
-    async (text: string, key: string | null = null) => {
+    async (text: string, key: string | null = null, lang: Language = "bm") => {
       stop();
       cancelledRef.current = false;
       setError(null);
@@ -74,13 +80,10 @@ export function useSpeech() {
 
       if (typeof window !== "undefined" && "speechSynthesis" in window) {
         const voices = await waitForVoices();
-        const malayVoice =
-          voices.find((voice) =>
-            voice.lang.toLowerCase().startsWith("ms")
-          ) ?? null;
-        if (malayVoice && !cancelledRef.current) {
+        const browserVoice = findBrowserVoice(voices, lang);
+        if (browserVoice && !cancelledRef.current) {
           setState("speaking");
-          speakWithBrowser(text, malayVoice);
+          speakWithBrowser(text, browserVoice, lang);
           return;
         }
       }
@@ -90,7 +93,7 @@ export function useSpeech() {
         const res = await fetch("/api/tts", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ text }),
+          body: JSON.stringify({ text, lang }),
         });
         if (!res.ok) throw new Error("TTS request failed");
 
@@ -111,7 +114,7 @@ export function useSpeech() {
         if (cancelledRef.current) return;
         if (typeof window !== "undefined" && "speechSynthesis" in window) {
           setState("speaking");
-          speakWithBrowser(text, null);
+          speakWithBrowser(text, null, lang);
           return;
         }
         setError("Tidak dapat membaca dengan suara. Sila cuba lagi.");
@@ -141,4 +144,20 @@ async function waitForVoices(): Promise<SpeechSynthesisVoice[]> {
       { once: true }
     );
   });
+}
+
+function findBrowserVoice(
+  voices: SpeechSynthesisVoice[],
+  lang: Language
+): SpeechSynthesisVoice | null {
+  if (lang === "en") {
+    return (
+      voices.find((voice) => voice.lang.toLowerCase() === "en-us") ??
+      voices.find((voice) => voice.lang.toLowerCase().startsWith("en")) ??
+      null
+    );
+  }
+  return (
+    voices.find((voice) => voice.lang.toLowerCase().startsWith("ms")) ?? null
+  );
 }

@@ -329,7 +329,11 @@ export default function ListPage() {
                             if (isSpeakingThis) {
                               speech.stop();
                             } else {
-                              speech.speak(buildItemSpeechText(item), item.id);
+                              speech.speak(
+                                buildItemSpeechText(item, lang),
+                                item.id,
+                                lang
+                              );
                             }
                           }}
                           className={`mt-4 inline-flex min-h-11 items-center gap-2 rounded-xl border-2 px-4 text-base font-bold transition-colors focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 ${
