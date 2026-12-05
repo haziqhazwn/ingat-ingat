@@ -30,7 +30,8 @@ export const metadata: Metadata = {
     statusBarStyle: "default",
   },
   icons: {
-    apple: "/icon-192.png",
+    apple: "/icon-192.png?v=3",
+    icon: "/favicon.ico?v=3",
   },
   other: {
     "apple-mobile-web-app-capable": "yes",
