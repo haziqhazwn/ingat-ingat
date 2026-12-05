@@ -26,19 +26,13 @@ export async function GET() {
   if (admin.error) return admin.error;
   const supabase = admin.client;
 
-  const mumId = await getMumId(supabase);
-
-  let query = supabase
+  // created_by is attribution only (ON DELETE SET NULL, migration 008):
+  // deleting/recreating a mum member must not hide Mak's existing reminders.
+  const { data, error } = await supabase
     .from("reminders")
     .select("*")
     .order("reminder_date", { ascending: true })
     .order("created_at", { ascending: false });
-
-  if (mumId) {
-    query = query.eq("created_by", mumId);
-  }
-
-  const { data, error } = await query;
 
   if (error) {
     console.error("List family reminders error:", error);
