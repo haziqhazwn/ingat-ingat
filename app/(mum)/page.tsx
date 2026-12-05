@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { Bell, Calendar, Camera, FileText, Loader2, Mic, Pencil, Send } from "lucide-react";
 import InstallPrompt from "@/components/mum/InstallPrompt";
 import Onboarding from "@/components/mum/Onboarding";
+import PhotoSourceSheet, { type PhotoSource } from "@/components/mum/PhotoSourceSheet";
 import { useLanguage } from "@/lib/i18n";
 import { saveTempResult } from "@/lib/temp-results";
 import { useGreeting } from "@/lib/use-greeting";
@@ -27,7 +28,10 @@ const FOCUS_RING =
 export default function MumHomePage() {
   const router = useRouter();
   const { lang, t } = useLanguage();
-  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const galleryInputRef = useRef<HTMLInputElement>(null);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [dragOver, setDragOver] = useState(false);
   const [analyzing, setAnalyzing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [itemsLoading, setItemsLoading] = useState(true);
@@ -93,11 +97,48 @@ export default function MumHomePage() {
     };
   }, []);
 
-  async function handleFileChange(
-    event: React.ChangeEvent<HTMLInputElement>
-  ) {
+  function handleSourcePick(source: PhotoSource) {
+    setSheetOpen(false);
+    if (analyzing) return;
+    if (source === "camera") {
+      cameraInputRef.current?.click();
+    } else {
+      galleryInputRef.current?.click();
+    }
+  }
+
+  function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const file = event.target.files?.[0];
+    event.target.value = "";
     if (!file) return;
+    void analyzeFile(file);
+  }
+
+  function handleDragOver(event: React.DragEvent) {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "copy";
+    if (!dragOver) setDragOver(true);
+  }
+
+  function handleDragLeave(event: React.DragEvent) {
+    if (event.currentTarget.contains(event.relatedTarget as Node)) return;
+    setDragOver(false);
+  }
+
+  function handleDrop(event: React.DragEvent) {
+    event.preventDefault();
+    setDragOver(false);
+    if (analyzing) return;
+    const file = event.dataTransfer.files?.[0];
+    if (!file) return;
+    void analyzeFile(file);
+  }
+
+  async function analyzeFile(file: File) {
+    if (!file.type.startsWith("image/")) {
+      setError(t("file_not_image"));
+      return;
+    }
 
     setAnalyzing(true);
     setError(null);
@@ -125,12 +166,16 @@ export default function MumHomePage() {
       setError(getErrorMessage(error, t("analyze_error")));
     } finally {
       setAnalyzing(false);
-      event.target.value = "";
     }
   }
 
   return (
-    <div className="content-in flex flex-1 flex-col gap-10 py-6">
+    <div
+      className="content-in flex flex-1 flex-col gap-10 py-6"
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+      onDrop={handleDrop}
+    >
       <Onboarding />
 
       <div
@@ -147,10 +192,18 @@ export default function MumHomePage() {
       </div>
 
       <input
-        ref={fileInputRef}
+        ref={cameraInputRef}
         type="file"
         accept="image/*"
         capture="environment"
+        className="hidden"
+        disabled={analyzing}
+        onChange={handleFileChange}
+      />
+      <input
+        ref={galleryInputRef}
+        type="file"
+        accept="image/*"
         className="hidden"
         disabled={analyzing}
         onChange={handleFileChange}
@@ -181,7 +234,11 @@ export default function MumHomePage() {
       <div className="space-y-6">
         <section
           aria-labelledby="section-bills"
-          className="section-in rounded-3xl bg-white p-5 shadow-sm ring-1 ring-biru/10"
+          className={`section-in rounded-3xl p-5 shadow-sm ${
+            dragOver
+              ? "bg-hijau-lembut/50 ring-2 ring-hijau-tua"
+              : "bg-white ring-1 ring-biru/10"
+          }`}
           style={{ "--stagger": 1 } as React.CSSProperties}
         >
           <div className="mb-4 flex items-center gap-3">
@@ -208,7 +265,7 @@ export default function MumHomePage() {
             ) : (
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
+                onClick={() => setSheetOpen(true)}
                 className={`press flex min-h-24 w-full items-center justify-center gap-4 rounded-3xl bg-hijau-tua px-6 text-2xl font-semibold text-white shadow-lg shadow-hijau-tua/30 hover:bg-hijau-tua/90 ${FOCUS_RING}`}
               >
                 <Camera className="h-10 w-10" aria-hidden="true" />
@@ -320,6 +377,12 @@ export default function MumHomePage() {
           {error}
         </p>
       )}
+
+      <PhotoSourceSheet
+        open={sheetOpen}
+        onOpenChange={setSheetOpen}
+        onPick={handleSourcePick}
+      />
 
       <InstallPrompt />
     </div>
