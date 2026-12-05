@@ -40,10 +40,17 @@ type ItemGroup = {
   items: Item[];
 };
 
+function vibrate(ms: number | number[] = 10) {
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+    navigator.vibrate(ms);
+  }
+}
+
 export default function ListPage() {
   const { lang, t } = useLanguage();
   const [items, setItems] = useState<Item[] | null>(null);
   const [markingId, setMarkingId] = useState<string | null>(null);
+  const [justPaidId, setJustPaidId] = useState<string | null>(null);
   const speech = useSpeech();
   const { showToast } = useToast();
 
@@ -122,6 +129,13 @@ export default function ListPage() {
     try {
       const ok = await patchItemStatus(item, "sudah_bayar");
       if (!ok) return;
+      vibrate(50);
+      setJustPaidId(item.id);
+      window.setTimeout(() => {
+        setJustPaidId((current) =>
+          current === item.id ? null : current
+        );
+      }, 2000);
       showToast(t("marked_paid_toast"), "success", 7000, {
         label: t("undo"),
         onClick: () => {
@@ -227,7 +241,11 @@ export default function ListPage() {
                     return (
                       <li
                         key={item.id}
-                        className={`rounded-2xl border-2 p-6 shadow-sm ${
+                        className={`${
+                          isPaid && item.id === justPaidId
+                            ? "paid-card-in"
+                            : ""
+                        } rounded-2xl border-2 p-6 shadow-sm ${
                           isPaid
                             ? "border-hijau/30 bg-hijau-lembut/60 opacity-80"
                             : isLewat
@@ -276,7 +294,11 @@ export default function ListPage() {
                                 </span>
                               )}
                               <span
-                                className={`rounded-full px-3 py-0.5 text-base font-bold ${badgeClass}`}
+                                className={`rounded-full px-3 py-0.5 text-base font-bold ${badgeClass} ${
+                                  isPaid && item.id === justPaidId
+                                    ? "paid-check"
+                                    : ""
+                                }`}
                               >
                                 {badgeText}
                               </span>

@@ -54,6 +54,13 @@ body {
   }
 }
 
+@keyframes paid-card-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.25rem);
+  }
+}
+
 .paid-overlay {
   animation: paid-overlay-in 0.2s ease-out both;
 }
@@ -68,6 +75,10 @@ body {
 
 .paid-check-mark path {
   animation: paid-check-draw 0.35s 0.25s ease-out both;
+}
+
+.paid-card-in {
+  animation: paid-card-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .toast {
@@ -94,7 +105,8 @@ body {
   .paid-overlay,
   .paid-panel,
   .paid-check,
-  .paid-check-mark path {
+  .paid-check-mark path,
+  .paid-card-in {
     animation: none;
   }
 

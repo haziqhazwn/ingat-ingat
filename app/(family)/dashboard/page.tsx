@@ -753,14 +753,14 @@ function PaidConfirmDialog({
   useEscape(!busy, onCancel);
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
+      className="paid-overlay fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="paid-confirm-title"
       onClick={busy ? undefined : onCancel}
     >
       <div
-        className="w-full max-w-sm space-y-5 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-biru/10"
+        className="paid-panel w-full max-w-sm space-y-5 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-biru/10"
         onClick={(event) => event.stopPropagation()}
       >
         <h2 id="paid-confirm-title" className="text-xl font-bold text-teks">
@@ -812,14 +812,14 @@ function ConfirmDialog({
   useEscape(!busy, onCancel);
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
+      className="paid-overlay fixed inset-0 z-50 flex items-center justify-center bg-teks/40 p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
       onClick={busy ? undefined : onCancel}
     >
       <div
-        className="w-full max-w-sm space-y-5 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-biru/10"
+        className="paid-panel w-full max-w-sm space-y-5 rounded-3xl bg-white p-6 shadow-xl ring-1 ring-biru/10"
         onClick={(event) => event.stopPropagation()}
       >
         <h2 id="confirm-dialog-title" className="text-xl font-bold text-teks">
