@@ -2,6 +2,7 @@
   "name": "Ingat-Ingat",
   "short_name": "Ingat-Ingat",
   "description": "Ingat-ingat lupa? Selesai.",
+  "id": "/",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#fbf7ef",

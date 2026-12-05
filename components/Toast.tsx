@@ -89,7 +89,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
       {children}
       <div
         aria-live="polite"
-        className="pointer-events-none fixed inset-x-0 bottom-4 z-50 flex flex-col items-center gap-2 px-4"
+        className="pointer-events-none fixed inset-x-0 bottom-[calc(1rem+env(safe-area-inset-bottom))] z-50 flex flex-col items-center gap-2 px-4"
       >
         {toasts.map((toast) => (
           <div
@@ -116,7 +116,7 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
                   toast.action?.onClick();
                   dismissToast(toast.id);
                 }}
-                className="shrink-0 rounded-xl bg-white px-4 py-2 text-base font-bold text-hijau-tua transition-colors hover:bg-krim focus-visible:ring-3 focus-visible:ring-white/60"
+                className="min-h-11 shrink-0 rounded-xl bg-white px-4 py-2 text-base font-bold text-hijau-tua transition-colors hover:bg-krim focus-visible:ring-3 focus-visible:ring-white/60"
               >
                 {toast.action.label}
               </button>
