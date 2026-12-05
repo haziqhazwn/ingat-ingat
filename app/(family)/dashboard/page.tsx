@@ -5,7 +5,6 @@ import Link from "next/link";
 import { AlertTriangle, Bell, Calendar, Check, CheckCircle2, ImageOff, Link2, Loader2, Pencil, Plus, RefreshCw, Receipt, Send, Trash2, User } from "lucide-react";
 import BackHomeLink from "@/components/BackHomeLink";
 import SkeletonList from "@/components/SkeletonList";
-import FamilyNav from "@/components/family/FamilyNav";
 import MakReminders from "@/components/family/MakReminders";
 import TelegramConnectDialog, {
   type ConnectTarget,
@@ -584,8 +583,6 @@ export default function FamilyDashboardPage() {
           >{t("logout")}</button>
         </nav>
       </div>
-
-      <FamilyNav />
 
       {summary !== null && mumMember && (
         <div className="rounded-2xl border-2 border-biru/30 bg-white p-5 shadow-sm">
