@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, HeartHandshake, Users } from "lucide-react";
+import { ArrowLeft, Users } from "lucide-react";
 import { useLanguage } from "@/lib/i18n";
 
 const SUB_VIEW_ROUTES = ["/dashboard", "/login", "/family-reminders"];
@@ -26,9 +26,13 @@ export default function Header() {
           </Link>
         ) : (
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-biru to-hijau text-white shadow-sm">
-              <HeartHandshake className="h-6 w-6" aria-hidden="true" />
-            </span>
+            <img
+              src="/logo-header.png?v=3"
+              alt="Logo Ingat-Ingat"
+              width={40}
+              height={40}
+              className="h-10 w-10 shrink-0 rounded-2xl object-cover shadow-sm"
+            />
             <span className="text-xl font-bold tracking-tight text-teks">Ingat-Ingat</span>
           </div>
         )}
