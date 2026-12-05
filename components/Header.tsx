@@ -14,9 +14,9 @@ export default function Header() {
         <Link
           href="/dashboard"
           title="Papan pemantau keluarga"
-          className="flex min-h-11 items-center gap-1.5 rounded-xl px-3 text-sm font-semibold text-teks/80 transition-colors hover:bg-biru-lembut hover:text-biru-tua focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2"
+          className="flex min-h-12 items-center gap-2 rounded-2xl bg-biru-tua px-4 text-base font-bold text-white shadow-md shadow-biru-tua/30 transition duration-150 hover:bg-biru-tua/90 active:scale-[0.97] focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2"
         >
-          <Users className="h-4 w-4" aria-hidden="true" />
+          <Users className="h-5 w-5" aria-hidden="true" />
           Keluarga
         </Link>
       </div>
