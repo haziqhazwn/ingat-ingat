@@ -34,6 +34,8 @@ type ToastContextValue = {
 
 const ToastContext = createContext<ToastContextValue | null>(null);
 
+const TOAST_EXIT_MS = 180;
+
 export function useToast(): ToastContextValue {
   const context = useContext(ToastContext);
   if (!context) {
@@ -45,6 +47,17 @@ export function useToast(): ToastContextValue {
 export default function ToastProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ToastData[]>([]);
   const counterRef = useRef(0);
+  const [leavingIds, setLeavingIds] = useState<number[]>([]);
+  const leavingRef = useRef<Set<number>>(new Set());
+
+  const removeToast = useCallback((id: number) => {
+    if (leavingRef.current.has(id)) return;
+    leavingRef.current.add(id);
+    setLeavingIds((prev) => [...prev, id]);
+    window.setTimeout(() => {
+      setToasts((prev) => prev.filter((toast) => toast.id !== id));
+    }, TOAST_EXIT_MS);
+  }, []);
 
   const showToast = useCallback(
     (
@@ -58,15 +71,18 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
       setToasts((prev) => [...prev, { id, message, type, action }]);
 
       window.setTimeout(() => {
-        setToasts((prev) => prev.filter((toast) => toast.id !== id));
+        removeToast(id);
       }, durationMs);
     },
-    []
+    [removeToast]
   );
 
-  const dismissToast = useCallback((id: number) => {
-    setToasts((prev) => prev.filter((toast) => toast.id !== id));
-  }, []);
+  const dismissToast = useCallback(
+    (id: number) => {
+      removeToast(id);
+    },
+    [removeToast]
+  );
 
   return (
     <ToastContext.Provider value={{ showToast }}>
@@ -78,7 +94,9 @@ export default function ToastProvider({ children }: { children: ReactNode }) {
         {toasts.map((toast) => (
           <div
             key={toast.id}
-            className={`pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl px-5 py-3 text-base font-semibold shadow-lg ${
+            className={`toast ${
+              leavingIds.includes(toast.id) ? "toast-leaving" : ""
+            } pointer-events-auto flex max-w-md items-center gap-3 rounded-2xl px-5 py-3 text-base font-semibold shadow-lg ${
               toast.type === "success"
                 ? "bg-hijau-tua text-white"
                 : "bg-amber-50 text-amber-900 ring-1 ring-amber-300"

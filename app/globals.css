@@ -10,6 +10,7 @@
   --color-hijau-tua: #357a45;
   --color-utama: #4a9bb8;
   --color-teks: #3d4f58;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
 @theme inline {
@@ -69,11 +70,47 @@ body {
   animation: paid-check-draw 0.35s 0.25s ease-out both;
 }
 
+.toast {
+  transition:
+    opacity 250ms var(--ease-out),
+    translate 250ms var(--ease-out);
+}
+
+@starting-style {
+  .toast {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+}
+
+.toast-leaving {
+  opacity: 0;
+  translate: 0 0.5rem;
+  pointer-events: none;
+  transition-duration: 180ms;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .paid-overlay,
   .paid-panel,
   .paid-check,
   .paid-check-mark path {
     animation: none;
+  }
+
+  .toast {
+    transition: opacity 150ms var(--ease-out);
+  }
+
+  @starting-style {
+    .toast {
+      opacity: 0;
+      translate: 0;
+    }
+  }
+
+  .toast-leaving {
+    translate: 0;
+    transition-duration: 150ms;
   }
 }
