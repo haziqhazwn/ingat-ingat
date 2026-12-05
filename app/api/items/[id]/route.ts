@@ -82,6 +82,20 @@ export async function DELETE(
   const admin = getAdminClient();
   if (admin.error) return admin.error;
   const supabase = admin.client;
+
+  const { error: remindersError } = await supabase
+    .from("reminders_sent")
+    .delete()
+    .eq("item_id", id);
+
+  if (remindersError) {
+    console.error("Delete reminders error:", remindersError);
+    return NextResponse.json(
+      { error: "Tidak dapat memadam item." },
+      { status: 500 }
+    );
+  }
+
   const { data, error } = await supabase
     .from("items")
     .delete()
@@ -89,11 +103,16 @@ export async function DELETE(
     .select()
     .single();
 
-  if (error || !data) {
+  if (error) {
+    console.error("Delete item error:", error);
     return NextResponse.json(
-      { error: "Item tidak dijumpai." },
-      { status: 404 }
+      { error: "Tidak dapat memadam item." },
+      { status: 500 }
     );
+  }
+
+  if (!data) {
+    return NextResponse.json({ error: "Item tidak dijumpai." }, { status: 404 });
   }
 
   return NextResponse.json({ ok: true });
