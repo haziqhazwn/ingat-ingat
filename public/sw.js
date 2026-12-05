@@ -1,4 +1,4 @@
-const CACHE_NAME = "ingat-ingat-v2";
+const CACHE_NAME = "ingat-ingat-v3";
 const PRECACHE_URLS = ["/", "/manifest.json", "/icon-192.png", "/icon-512.png"];
 
 self.addEventListener("install", (event) => {
