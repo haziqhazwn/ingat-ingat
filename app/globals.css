@@ -61,6 +61,20 @@ body {
   }
 }
 
+@keyframes zoom-in {
+  from {
+    opacity: 0;
+    transform: scale(0.92);
+  }
+}
+
+@keyframes step-in {
+  from {
+    opacity: 0;
+    transform: translateX(0.5rem);
+  }
+}
+
 .paid-overlay {
   animation: paid-overlay-in 0.2s ease-out both;
 }
@@ -79,6 +93,14 @@ body {
 
 .paid-card-in {
   animation: paid-card-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.zoom-image {
+  animation: zoom-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.step-swap {
+  animation: step-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .toast {
@@ -106,7 +128,9 @@ body {
   .paid-panel,
   .paid-check,
   .paid-check-mark path,
-  .paid-card-in {
+  .paid-card-in,
+  .zoom-image,
+  .step-swap {
     animation: none;
   }
 

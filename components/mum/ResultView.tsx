@@ -497,7 +497,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
           aria-modal="true"
           aria-label={t("photo_alt")}
           onClick={() => setPhotoZoom(false)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+          className="paid-overlay fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
         >
           <button
             type="button"
@@ -510,7 +510,7 @@ export default function ResultView({ tempId }: { tempId: string | null }) {
           <img
             src={photo}
             alt={t("photo_alt")}
-            className="max-h-full max-w-full object-contain"
+            className="zoom-image max-h-full max-w-full object-contain"
           />
         </div>
       )}

@@ -66,7 +66,7 @@ export default function Onboarding() {
   }
 
   return (
-    <div className="fixed inset-0 z-40 flex flex-col items-center justify-center gap-10 bg-krim px-6 py-10">
+    <div className="paid-overlay fixed inset-0 z-40 flex flex-col items-center justify-center gap-10 bg-krim px-6 py-10">
       <button
         type="button"
         onClick={finish}
@@ -79,14 +79,17 @@ export default function Onboarding() {
         {STEPS.map((_, index) => (
           <span
             key={index}
-            className={`h-3 w-3 rounded-full ${
+            className={`h-3 w-3 rounded-full transition-colors duration-200 ${
               index === step ? "bg-utama" : "bg-utama/30"
             }`}
           />
         ))}
       </div>
 
-      <div className="flex flex-col items-center gap-6 text-center">
+      <div
+        key={step}
+        className="step-swap flex flex-col items-center gap-6 text-center"
+      >
         <div className="flex h-24 w-24 items-center justify-center rounded-3xl bg-gradient-to-br from-biru to-hijau text-white shadow-lg">
           <Icon className="h-12 w-12" aria-hidden="true" />
         </div>
