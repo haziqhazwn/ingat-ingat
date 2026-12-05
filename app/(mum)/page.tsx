@@ -53,19 +53,43 @@ export default function MumHomePage() {
       .finally(() => {
         if (!cancelled) setItemsLoading(false);
       });
-    fetch("/api/telegram/mum-link")
-      .then((res) => res.json())
-      .then((data: MumTelegramStatus) => {
-        if (!cancelled) setMakTelegram(data);
-      })
-      .catch(() => {
-        if (!cancelled) setMakTelegram(null);
-      })
-      .finally(() => {
-        if (!cancelled) setTelegramLoading(false);
-      });
+
+    function loadTelegramStatus() {
+      fetch("/api/telegram/mum-link")
+        .then((res) => res.json())
+        .then((data: MumTelegramStatus) => {
+          if (!cancelled) setMakTelegram(data);
+        })
+        .catch(() => {
+          if (!cancelled) setMakTelegram(null);
+        })
+        .finally(() => {
+          if (!cancelled) setTelegramLoading(false);
+        });
+    }
+
+    loadTelegramStatus();
+
+    let recheckTimer: ReturnType<typeof setTimeout> | undefined;
+    function handleRecheck() {
+      loadTelegramStatus();
+      clearTimeout(recheckTimer);
+      recheckTimer = setTimeout(loadTelegramStatus, 3000);
+    }
+
+    function handleVisibility() {
+      if (document.visibilityState === "visible") {
+        handleRecheck();
+      }
+    }
+    document.addEventListener("visibilitychange", handleVisibility);
+    window.addEventListener("focus", handleRecheck);
+
     return () => {
       cancelled = true;
+      clearTimeout(recheckTimer);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      window.removeEventListener("focus", handleRecheck);
     };
   }, []);
 
