@@ -591,36 +591,11 @@ export default function FamilyDashboardPage() {
 
       {summary !== null && mumMember && (
         <div className="rounded-2xl border-2 border-biru/30 bg-white p-5 shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-4">
-              <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-biru-lembut text-biru-tua">
-                <User className="h-7 w-7" aria-hidden="true" />
-              </span>
-              <div>
-                <p className="text-xl font-bold text-teks">{mumName}</p>
-                {mumMember.telegram_chat_id !== null ? (
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-hijau-tua">
-                    <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-                    {t("telegram_connected")}
-                  </p>
-                ) : (
-                  <p className="flex items-center gap-1.5 text-sm font-semibold text-teks/70">
-                    <Link2 className="h-4 w-4" aria-hidden="true" />
-                    {t("telegram_not_connected")}
-                  </p>
-                )}
-              </div>
-            </div>
-            {mumMember.telegram_chat_id === null && (
-              <button
-                type="button"
-                onClick={() => setConnectTarget(mumMember)}
-                className="flex h-10 items-center gap-2 rounded-xl bg-hijau-tua px-4 text-sm font-bold text-white shadow-sm transition-colors hover:bg-hijau-tua/90"
-              >
-                <Link2 className="h-4 w-4" aria-hidden="true" />
-                {t("connect_telegram")}
-              </button>
-            )}
+          <div className="flex items-center gap-4">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-biru-lembut text-biru-tua">
+              <User className="h-7 w-7" aria-hidden="true" />
+            </span>
+            <p className="text-xl font-bold text-teks">{t("mak_status_title")}</p>
           </div>
 
           <div className="mt-4 grid grid-cols-2 gap-3">

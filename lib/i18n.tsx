@@ -112,6 +112,7 @@ const bm = {
   summary_outstanding: "RM{amount} belum bayar",
   summary_next_due: "Yang terdekat: {value}",
   family_title: "Papan Pemantau Ingat-Ingat",
+  mak_status_title: "Status Ingat-Ingat Mak",
   greeting: "Salam, {name}",
   register_child: "Daftar Sebagai Anak",
   register_name_hint:
@@ -381,6 +382,7 @@ const en: Record<TranslationKey, string> = {
   summary_outstanding: "RM{amount} unpaid",
   summary_next_due: "Next due: {value}",
   family_title: "Ingat-Ingat Dashboard",
+  mak_status_title: "Mak's Ingat-Ingat Status",
   greeting: "Hi, {name}",
   register_child: "Register as Child",
   register_name_hint:
