@@ -3,9 +3,8 @@
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Check, Loader2, Mic, Square } from "lucide-react";
+import { Check, Loader2, Mic, Pencil, Square, X } from "lucide-react";
 import Button from "@/components/Button";
-import InfoCard from "@/components/mum/InfoCard";
 import { categoryLabel, ITEM_CATEGORIES } from "@/lib/items";
 import { useLanguage } from "@/lib/i18n";
 import { formatMalayDate } from "@/lib/utils/dates";
@@ -176,7 +175,7 @@ export default function VoiceAddPage() {
   if (phase === "saved") {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-6 py-16 text-center">
-        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-hijau text-white shadow-lg">
+        <div className="flex h-24 w-24 items-center justify-center rounded-full bg-hijau-tua text-white shadow-lg">
           <Check className="h-12 w-12" aria-hidden="true" />
         </div>
         <p className="text-3xl font-bold text-teks">{t("saved_success")}</p>
@@ -188,40 +187,91 @@ export default function VoiceAddPage() {
   if ((phase === "confirm" || phase === "saving") && draft) {
     return (
       <div className="flex flex-col gap-8 py-2 pb-8">
-        <h1 className="text-3xl font-bold text-teks">{t("reminder_summary")}</h1>
+        <h1 className="text-3xl font-bold text-teks">
+          {t("heard_check_title")}
+        </h1>
 
         {transcript && (
-          <div className="rounded-3xl bg-biru-lembut p-6">
-            <p className="text-lg font-semibold text-biru">{t("you_said")}</p>
-            <p className="mt-2 text-xl font-medium text-teks">
-              &quot;{transcript}&quot;
-            </p>
+          <div className="space-y-4 rounded-3xl bg-biru-lembut p-6">
+            <div>
+              <p className="text-lg font-semibold text-biru-tua">
+                {t("you_said")}
+              </p>
+              <p className="mt-2 text-xl font-medium text-teks">
+                &quot;{transcript}&quot;
+              </p>
+            </div>
+            <Button variant="ghost" size="md" onClick={startListening}>
+              <Mic className="h-5 w-5" aria-hidden="true" />
+              {t("try_again")}
+            </Button>
           </div>
         )}
 
-        <div className="space-y-4">
-          <InfoCard label={t("title")} value={draft.title} />
-          <InfoCard
-            label={t("category")}
-            value={categoryLabel(draft.category, lang)}
-          />
-          <InfoCard
-            label={t("amount")}
-            value={
-              draft.amount !== null ? `RM${draft.amount.toFixed(2)}` : null
-            }
-          />
-          <InfoCard
-            label={t("due_date")}
-            value={draft.due_date ? formatMalayDate(draft.due_date, lang) : null}
-          />
-          <InfoCard label={t("recurrence")} value={draft.recurrence} />
+        <div className="space-y-5 rounded-2xl border-2 border-biru/30 bg-white p-6 shadow-sm">
+          <div>
+            <p className="text-lg font-semibold text-biru-tua">
+              {t("title")}
+            </p>
+            <p className="mt-1 text-2xl font-bold text-teks">
+              {draft.title ?? t("reminder_title_fallback")}
+            </p>
+          </div>
+
+          <div className="border-t border-biru/10 pt-5">
+            <p className="text-lg font-semibold text-biru-tua">
+              {t("amount")}
+            </p>
+            <p className="mt-1 text-4xl font-bold text-teks">
+              {draft.amount !== null
+                ? `RM${draft.amount.toFixed(2)}`
+                : t("no_amount")}
+            </p>
+          </div>
+
+          <div className="space-y-4 border-t border-biru/10 pt-5">
+            <div>
+              <p className="text-lg font-semibold text-biru-tua">
+                {t("category")}
+              </p>
+              <p className="mt-0.5 text-xl font-bold text-teks">
+                {categoryLabel(draft.category, lang)}
+              </p>
+            </div>
+            <div>
+              <p className="text-lg font-semibold text-biru-tua">
+                {t("due_date")}
+              </p>
+              <p className="mt-0.5 text-xl font-bold text-teks">
+                {draft.due_date
+                  ? formatMalayDate(draft.due_date, lang)
+                  : t("none_value")}
+              </p>
+            </div>
+            <div>
+              <p className="text-lg font-semibold text-biru-tua">
+                {t("recurrence")}
+              </p>
+              <p className="mt-0.5 text-xl font-bold text-teks">
+                {draft.recurrence ?? t("none_value")}
+              </p>
+            </div>
+          </div>
         </div>
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300"
+          >
+            {error}
+          </p>
+        )}
 
         {editing && editDraft ? (
           <form
             onSubmit={handleCorrectionSubmit}
-            className="space-y-6 rounded-3xl bg-white p-6 ring-1 ring-biru/10"
+            className="space-y-6 rounded-2xl border-2 border-biru/30 bg-white p-6 shadow-sm"
           >
             <div className="space-y-2">
               <label
@@ -237,7 +287,7 @@ export default function VoiceAddPage() {
                 onChange={(event) =>
                   setEditDraft({ ...editDraft, title: event.target.value })
                 }
-                className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
+                className="h-16 w-full rounded-2xl border-2 border-biru-tua bg-white px-5 text-2xl focus:border-utama focus:outline-none"
               />
             </div>
 
@@ -257,7 +307,7 @@ export default function VoiceAddPage() {
                     category: event.target.value as ItemCategory,
                   })
                 }
-                className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
+                className="h-16 w-full rounded-2xl border-2 border-biru-tua bg-white px-5 text-2xl focus:border-utama focus:outline-none"
               >
                 {ITEM_CATEGORIES.map((category) => (
                   <option key={category} value={category}>
@@ -283,7 +333,7 @@ export default function VoiceAddPage() {
                 onChange={(event) =>
                   setEditDraft({ ...editDraft, jumlah: event.target.value })
                 }
-                className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
+                className="h-16 w-full rounded-2xl border-2 border-biru-tua bg-white px-5 text-2xl focus:border-utama focus:outline-none"
               />
             </div>
 
@@ -304,7 +354,7 @@ export default function VoiceAddPage() {
                     tarikh_akhir: event.target.value,
                   })
                 }
-                className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
+                className="h-16 w-full rounded-2xl border-2 border-biru-tua bg-white px-5 text-2xl focus:border-utama focus:outline-none"
               />
             </div>
 
@@ -322,13 +372,14 @@ export default function VoiceAddPage() {
                 onChange={(event) =>
                   setEditDraft({ ...editDraft, kitaran: event.target.value })
                 }
-                className="h-16 w-full rounded-2xl border-2 border-biru/30 bg-white px-5 text-2xl focus:border-utama focus:outline-none"
+                className="h-16 w-full rounded-2xl border-2 border-biru-tua bg-white px-5 text-2xl focus:border-utama focus:outline-none"
               />
             </div>
 
             <div className="space-y-4">
               <Button type="submit" variant="success" size="lg">
-                💾 {t("save_correction")}
+                <Check className="h-7 w-7" aria-hidden="true" />
+                {t("save_correction")}
               </Button>
               <Button
                 type="button"
@@ -336,49 +387,57 @@ export default function VoiceAddPage() {
                 size="lg"
                 onClick={cancelEditing}
               >
-                Batal
+                {t("cancel")}
               </Button>
             </div>
           </form>
         ) : (
-          <div className="space-y-4">
-            <Button
-              variant="success"
-              size="lg"
-              onClick={saveItem}
-              disabled={phase === "saving"}
-            >
-              {phase === "saving" ? (
-                <>
-                  <Loader2
-                    className="h-7 w-7 animate-spin"
-                    aria-hidden="true"
-                  />
-                  {t("saving")}
-                </>
-              ) : (
-                `💾 ${t("save")}`
-              )}
-            </Button>
-            <Button variant="soft" size="lg" onClick={startEditing}>
-              {t("wrong_fix")}
-            </Button>
-            <Button variant="soft" size="lg" onClick={startListening}>
-              {t("try_again")}
-            </Button>
-          </div>
-        )}
-
-        {error && (
-          <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
-            {error}
-          </p>
+          <>
+            <p className="text-center text-base font-medium text-teks/70">
+              {t("voice_verify_note")}
+            </p>
+            <div className="sticky bottom-0 z-10 -mx-4 space-y-3 border-t border-biru/20 bg-krim/95 px-4 pt-4 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur">
+              <Button
+                variant="success"
+                size="lg"
+                onClick={saveItem}
+                disabled={phase === "saving"}
+              >
+                {phase === "saving" ? (
+                  <>
+                    <Loader2
+                      className="h-7 w-7 animate-spin"
+                      aria-hidden="true"
+                    />
+                    {t("saving")}
+                  </>
+                ) : (
+                  <>
+                    <Check className="h-7 w-7" aria-hidden="true" />
+                    {t("save")}
+                  </>
+                )}
+              </Button>
+              <Button variant="soft" size="lg" onClick={startEditing}>
+                <Pencil className="h-6 w-6" aria-hidden="true" />
+                {t("wrong_fix")}
+              </Button>
+              <Button
+                variant="ghost"
+                size="lg"
+                onClick={() => router.push("/")}
+              >
+                <X className="h-6 w-6" aria-hidden="true" />
+                {t("discard")}
+              </Button>
+            </div>
+          </>
         )}
 
         <div className="pb-4 text-center">
           <Link
             href="/"
-            className="inline-block rounded-2xl px-6 py-3 text-xl font-semibold text-utama underline-offset-4 hover:underline"
+            className="inline-block rounded-2xl px-6 py-3 text-xl font-semibold text-biru-tua underline-offset-4 hover:underline"
           >
             {t("back_home")}
           </Link>
@@ -393,7 +452,7 @@ export default function VoiceAddPage() {
 
       <div className="space-y-3 rounded-3xl bg-biru-lembut p-6 text-center">
         <p className="text-xl font-semibold text-teks">{t("example")}</p>
-        <p className="text-2xl font-bold text-biru">
+        <p className="text-2xl font-bold text-biru-tua">
           &quot;Duit kutu 200 setiap 5 haribulan&quot;
         </p>
         <p className="text-xl text-teks/70">
@@ -442,7 +501,7 @@ export default function VoiceAddPage() {
         <div className="mt-auto pb-4 text-center">
           <Link
             href="/"
-            className="inline-block rounded-2xl px-6 py-3 text-xl font-semibold text-utama underline-offset-4 hover:underline"
+            className="inline-block rounded-2xl px-6 py-3 text-xl font-semibold text-biru-tua underline-offset-4 hover:underline"
           >
             {t("back_home")}
           </Link>
