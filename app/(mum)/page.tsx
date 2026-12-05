@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Calendar, Camera, Loader2, Mic, Pencil, Send } from "lucide-react";
+import { Bell, Calendar, Camera, Loader2, Mic, Pencil, Send } from "lucide-react";
 import InstallPrompt from "@/components/mum/InstallPrompt";
 import Onboarding from "@/components/mum/Onboarding";
 import { useLanguage, type TranslationKey } from "@/lib/i18n";
@@ -183,6 +183,14 @@ export default function MumHomePage() {
           {t("manual_add")}
         </Link>
 
+        <Link
+          href="/reminder-add"
+          className={`flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-white px-6 text-lg font-medium text-teks ring-1 ring-teks/20 transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
+        >
+          <Bell className="h-7 w-7 text-biru-tua" aria-hidden="true" />
+          {t("reminder_add")}
+        </Link>
+
         {error && (
           <p className="rounded-2xl bg-amber-50 px-5 py-4 text-lg text-amber-900 ring-1 ring-amber-300">
             {error}
@@ -234,6 +242,13 @@ export default function MumHomePage() {
           className={`inline-block rounded-2xl px-6 py-4 text-xl font-semibold text-teks underline-offset-4 transition duration-150 hover:underline active:scale-[0.97] ${FOCUS_RING}`}
         >
           {t("view_bills")}
+        </Link>
+
+        <Link
+          href="/reminders"
+          className={`inline-block rounded-2xl px-6 py-4 text-xl font-semibold text-biru-tua underline-offset-4 transition duration-150 hover:underline active:scale-[0.97] ${FOCUS_RING}`}
+        >
+          {t("view_reminders")}
         </Link>
 
         {telegramLoading ? (

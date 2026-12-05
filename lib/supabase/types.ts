@@ -143,6 +143,77 @@ export type Database = {
           },
         ];
       };
+      reminders: {
+        Row: {
+          id: string;
+          title: string;
+          reminder_date: string;
+          created_by: string | null;
+          created_at: string;
+          status: string;
+        };
+        Insert: {
+          id?: string;
+          title: string;
+          reminder_date: string;
+          created_by?: string | null;
+          created_at?: string;
+          status?: string;
+        };
+        Update: {
+          id?: string;
+          title?: string;
+          reminder_date?: string;
+          created_by?: string | null;
+          created_at?: string;
+          status?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reminders_created_by_fkey";
+            columns: ["created_by"];
+            referencedRelation: "family_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      reminder_notifications: {
+        Row: {
+          id: string;
+          reminder_id: string;
+          member_id: string | null;
+          reminder_type: string;
+          sent_at: string;
+        };
+        Insert: {
+          id?: string;
+          reminder_id: string;
+          member_id?: string | null;
+          reminder_type: string;
+          sent_at?: string;
+        };
+        Update: {
+          id?: string;
+          reminder_id?: string;
+          member_id?: string | null;
+          reminder_type?: string;
+          sent_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "reminder_notifications_reminder_id_fkey";
+            columns: ["reminder_id"];
+            referencedRelation: "reminders";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "reminder_notifications_member_id_fkey";
+            columns: ["member_id"];
+            referencedRelation: "family_members";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
     };
     Views: {
       [_ in never]: never;
@@ -156,6 +227,9 @@ export type Database = {
 export type FamilyMember =
   Database["public"]["Tables"]["family_members"]["Row"];
 export type Item = Database["public"]["Tables"]["items"]["Row"];
+export type Reminder = Database["public"]["Tables"]["reminders"]["Row"];
+export type ReminderNotification =
+  Database["public"]["Tables"]["reminder_notifications"]["Row"];
 export type ReminderSent =
   Database["public"]["Tables"]["reminders_sent"]["Row"];
 
@@ -170,3 +244,4 @@ export type ItemCategory =
 export type ItemStatus = "belum_bayar" | "sudah_bayar" | "lewat";
 export type ItemConfidence = "tinggi" | "sederhana" | "rendah";
 export type ReminderType = "3_hari_sebelum" | "hari_ini" | "lewat";
+export type ReminderStatus = "aktif" | "selesai" | "terlepas";

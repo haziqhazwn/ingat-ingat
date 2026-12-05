@@ -321,6 +321,44 @@ export function noItemsMessage(lang: BotLang): string {
     : "No bills yet. Please add them from the Ingat-Ingat app.";
 }
 
+// --- Personal (non-bill) reminders ---
+
+export function personalReminder7Days(
+  lang: BotLang,
+  { title, date }: MessageParams
+): string {
+  return lang === "bm"
+    ? `Ingat ya: ${title} pada ${date}. Masih ada 7 hari.`
+    : `Remember: ${title} on ${date}. 7 days to go.`;
+}
+
+export function personalReminder3Days(
+  lang: BotLang,
+  { title, date }: MessageParams
+): string {
+  return lang === "bm"
+    ? `Ingat ya: ${title} pada ${date}. Tinggal 3 hari lagi.`
+    : `Remember: ${title} on ${date}. Only 3 days left.`;
+}
+
+export function personalReminder1Day(
+  lang: BotLang,
+  { title, date }: MessageParams
+): string {
+  return lang === "bm"
+    ? `Esok: ${title} pada ${date}. Jangan lupa!`
+    : `Tomorrow: ${title} on ${date}. Don't forget!`;
+}
+
+export function personalReminderToday(
+  lang: BotLang,
+  { title }: MessageParams
+): string {
+  return lang === "bm"
+    ? `Hari ini: ${title}! Selamat menyambut.`
+    : `Today: ${title}! Have a wonderful day.`;
+}
+
 // --- List formatting helpers ---
 
 export function dayNote(lang: BotLang, days: number): string {
