@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect } from "react";
-import BackHomeLink from "@/components/BackHomeLink";
 import MakReminders from "@/components/family/MakReminders";
 import { MEMBER_ID_STORAGE_KEY } from "@/lib/member-session";
 import { useLanguage } from "@/lib/i18n";
@@ -18,8 +17,6 @@ export default function FamilyRemindersPage() {
 
   return (
     <div className="flex flex-col gap-6 py-2 pb-8">
-      <BackHomeLink />
-
       <h1 className="text-2xl font-bold text-teks">
         {t("mak_reminders_title")}
       </h1>

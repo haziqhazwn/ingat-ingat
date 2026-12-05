@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Bell, Calendar, Check, CheckCircle2, ImageOff, Link2, Loader2, Pencil, Plus, RefreshCw, Receipt, Send, Trash2, User } from "lucide-react";
-import BackHomeLink from "@/components/BackHomeLink";
 import SkeletonList from "@/components/SkeletonList";
 import MakReminders from "@/components/family/MakReminders";
 import TelegramConnectDialog, {
@@ -557,8 +556,6 @@ export default function FamilyDashboardPage() {
 
   return (
     <div className="flex flex-col gap-6 py-2 pb-8">
-      <BackHomeLink />
-
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-bold text-teks">

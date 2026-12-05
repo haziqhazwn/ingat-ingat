@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { AlertCircle, Eye, EyeOff, Loader2, LogIn, UserPlus } from "lucide-react";
-import BackHomeLink from "@/components/BackHomeLink";
 import { MEMBER_ID_STORAGE_KEY, type SessionMember } from "@/lib/member-session";
 import { useLanguage } from "@/lib/i18n";
 import { getErrorMessage } from "@/lib/utils/errors";
@@ -139,8 +138,7 @@ export default function FamilyLoginPage() {
   if (checking) {
     return (
       <div className="flex flex-1 flex-col py-8">
-        <BackHomeLink />
-        <div className="flex flex-1 items-center justify-center">
+          <div className="flex flex-1 items-center justify-center">
           <Loader2 className="h-8 w-8 animate-spin text-biru-tua" aria-hidden="true" />
         </div>
       </div>
@@ -149,7 +147,6 @@ export default function FamilyLoginPage() {
 
   return (
     <div className="flex flex-1 flex-col py-8">
-      <BackHomeLink />
       <div className="flex flex-1 flex-col items-center justify-start gap-8 pt-6 sm:justify-center sm:pt-0">
         <div className="space-y-2 text-center">
           <h1 className="text-3xl font-bold text-teks">Ingat-Ingat</h1>
