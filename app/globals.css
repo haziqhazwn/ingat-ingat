@@ -102,13 +102,6 @@ a {
   }
 }
 
-@keyframes step-in {
-  from {
-    opacity: 0;
-    transform: translateX(0.5rem);
-  }
-}
-
 .paid-overlay {
   animation: paid-overlay-in 0.2s ease-out both;
 }
@@ -131,10 +124,6 @@ a {
 
 .zoom-image {
   animation: zoom-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
-}
-
-.step-swap {
-  animation: step-in 0.25s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* 4. Toasts: slide down from the top, exit back up faster */
@@ -329,7 +318,6 @@ a {
   .paid-check-mark path,
   .paid-card-in,
   .zoom-image,
-  .step-swap,
   .badge-confirm,
   .playing-pulse,
   .section-in,

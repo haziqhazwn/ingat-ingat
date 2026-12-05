@@ -132,6 +132,28 @@ export default function MumHomePage() {
         onChange={handleFileChange}
       />
 
+      {telegramLoading ? (
+        <div
+          className="min-h-14 w-full animate-pulse rounded-2xl bg-white ring-1 ring-teks/10"
+          aria-hidden="true"
+        />
+      ) : makTelegram !== null && !makTelegram.connected && makTelegram.link ? (
+        <div className="space-y-2">
+          <a
+            href={makTelegram.link}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={`flex min-h-14 w-full items-center justify-center gap-3 rounded-2xl bg-biru-tua px-6 text-lg font-bold text-white shadow-md shadow-biru-tua/30 transition duration-150 hover:bg-biru-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
+          >
+            <Send className="h-6 w-6" aria-hidden="true" />
+            {t("connect_telegram")}
+          </a>
+          <p className="text-center text-sm text-teks/80">
+            {t("open_telegram_instruction")}
+          </p>
+        </div>
+      ) : null}
+
       <div className="space-y-6">
         <section
           aria-labelledby="section-bills"
@@ -276,32 +298,6 @@ export default function MumHomePage() {
       )}
 
       <InstallPrompt />
-
-      <div className="mt-auto space-y-3 pb-4 text-center">
-        {telegramLoading ? (
-          <div
-            className="min-h-12 w-full animate-pulse rounded-2xl bg-white ring-1 ring-teks/10"
-            aria-hidden="true"
-          />
-        ) : makTelegram !== null &&
-          !makTelegram.connected &&
-          makTelegram.link ? (
-          <div className="space-y-2">
-            <a
-              href={makTelegram.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className={`flex min-h-12 w-full items-center justify-center gap-3 rounded-2xl bg-biru-tua px-6 text-lg font-bold text-white shadow-md transition duration-150 hover:bg-biru-tua/90 active:scale-[0.97] ${FOCUS_RING}`}
-            >
-              <Send className="h-6 w-6" aria-hidden="true" />
-              {t("connect_telegram_mak")}
-            </a>
-            <p className="text-sm text-teks/80">
-              {t("open_telegram_instruction")}
-            </p>
-          </div>
-        ) : null}
-      </div>
     </div>
   );
 }
