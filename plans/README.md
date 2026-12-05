@@ -9,10 +9,9 @@ Plans produced by `improve-animations`. Execute with any agent, or `improve-anim
 | 003 | ["Sudah bayar" card feedback](003-sudah-bayar-card-feedback.md) | MEDIUM | DONE |
 | 004 | [Photo zoom entrance](004-photo-zoom-entrance.md) | MEDIUM | DONE |
 | 005 | [Onboarding step transitions](005-onboarding-step-transitions.md) | LOW | DONE |
+| 006 | [Dashboard press feedback](006-dashboard-press-feedback.md) | LOW | DONE |
+| 007 | [Skeleton → content fade](007-skeleton-content-fade.md) | LOW | DONE |
 
 ## Recommended order
 
-1. `004-photo-zoom-entrance.md` — no dependencies.
-2. `005-onboarding-step-transitions.md` — no dependencies.
-
-Both were written against commit `c12f259` (clean tree) — the excerpts already account for the changes from plans 001-003.
+All plans are DONE. Nothing pending.

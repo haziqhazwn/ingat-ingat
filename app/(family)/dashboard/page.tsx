@@ -629,7 +629,7 @@ export default function FamilyDashboardPage() {
         )
       ) : sections.length === 0 ? (
         summary.items.length === 0 && (
-          <div className="rounded-2xl border-2 border-biru/30 bg-white p-6 text-center shadow-sm">
+          <div className="content-in rounded-2xl border-2 border-biru/30 bg-white p-6 text-center shadow-sm">
             <p className="text-lg font-semibold text-teks">
               {t("no_bills_to_display")}
             </p>
@@ -642,7 +642,7 @@ export default function FamilyDashboardPage() {
           </div>
         )
       ) : (
-        <div className="space-y-8">
+        <div className="content-in space-y-8">
           {sections.map((section) => (
             <section key={section.key}>
               <h2
@@ -774,7 +774,7 @@ function PaidConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-hijau-tua text-lg font-bold text-white shadow-md transition-colors hover:bg-hijau-tua/90 disabled:opacity-60"
+            className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-hijau-tua text-lg font-bold text-white shadow-md transition duration-150 hover:bg-hijau-tua/90 disabled:opacity-60 active:scale-[0.97]"
           >
             {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
             {t("confirm_payment_yes")}
@@ -783,7 +783,7 @@ function PaidConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="h-12 rounded-2xl border-2 border-biru/30 bg-white text-base font-bold text-teks transition-colors hover:bg-krim disabled:opacity-60"
+            className="h-12 rounded-2xl border-2 border-biru/30 bg-white text-base font-bold text-teks transition duration-150 hover:bg-krim disabled:opacity-60 active:scale-[0.97]"
           >
             {t("confirm_payment_no")}
           </button>
@@ -831,7 +831,7 @@ function ConfirmDialog({
             type="button"
             onClick={onConfirm}
             disabled={busy}
-            className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-red-600 text-lg font-bold text-white shadow-md transition-colors hover:bg-red-500 disabled:opacity-60"
+            className="flex h-14 items-center justify-center gap-2 rounded-2xl bg-red-600 text-lg font-bold text-white shadow-md transition duration-150 hover:bg-red-500 disabled:opacity-60 active:scale-[0.97]"
           >
             {busy && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
             {confirmLabel}
@@ -840,7 +840,7 @@ function ConfirmDialog({
             type="button"
             onClick={onCancel}
             disabled={busy}
-            className="h-12 rounded-2xl border-2 border-biru/30 bg-white text-base font-bold text-teks transition-colors hover:bg-krim disabled:opacity-60"
+            className="h-12 rounded-2xl border-2 border-biru/30 bg-white text-base font-bold text-teks transition duration-150 hover:bg-krim disabled:opacity-60 active:scale-[0.97]"
           >
             {t("cancel")}
           </button>
@@ -937,7 +937,7 @@ function PaidSuccessDialog({
           ref={closeRef}
           type="button"
           onClick={onClose}
-          className="mt-6 h-12 w-full rounded-2xl bg-biru-tua text-lg font-bold text-white shadow-md transition-colors hover:bg-biru/80"
+          className="mt-6 h-12 w-full rounded-2xl bg-biru-tua text-lg font-bold text-white shadow-md transition duration-150 hover:bg-biru/80 active:scale-[0.97]"
         >
           {t("close")}
         </button>
@@ -1275,7 +1275,7 @@ function ActionButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`flex h-12 items-center gap-1.5 rounded-xl px-4 text-sm font-bold transition-colors focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 disabled:opacity-60 ${tones[tone]}`}
+      className={`flex h-12 items-center gap-1.5 rounded-xl px-4 text-sm font-bold transition duration-150 focus-visible:ring-3 focus-visible:ring-utama/50 focus-visible:ring-offset-2 disabled:opacity-60 active:scale-[0.97] ${tones[tone]}`}
     >
       {children}
     </button>

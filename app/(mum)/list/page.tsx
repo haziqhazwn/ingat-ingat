@@ -177,18 +177,18 @@ export default function ListPage() {
       {items === null ? (
         <SkeletonList rows={3} buttonPlaceholder />
       ) : groups.length === 0 ? (
-        <div className="rounded-3xl bg-hijau-lembut p-6 text-center">
+        <div className="content-in rounded-3xl bg-hijau-lembut p-6 text-center">
           <p className="text-2xl font-bold text-teks">{t("no_bills_at_all")}</p>
         </div>
       ) : (
         <>
           {!hasOverdue && (
-            <p className="rounded-2xl bg-hijau-lembut px-5 py-4 text-lg font-semibold text-hijau-tua ring-1 ring-hijau/30">
+            <p className="content-in rounded-2xl bg-hijau-lembut px-5 py-4 text-lg font-semibold text-hijau-tua ring-1 ring-hijau/30">
               {t("no_overdue_note")}
             </p>
           )}
 
-          <div className="space-y-10">
+          <div className="content-in space-y-10">
             {groups.map((group) => (
               <section key={group.key}>
                 <h2

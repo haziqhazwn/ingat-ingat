@@ -123,6 +123,16 @@ body {
   transition-duration: 180ms;
 }
 
+.content-in {
+  transition: opacity 200ms var(--ease-out);
+}
+
+@starting-style {
+  .content-in {
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .paid-overlay,
   .paid-panel,
