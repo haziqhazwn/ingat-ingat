@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Calendar, Camera, Loader2, Mic, Send } from "lucide-react";
+import { Calendar, Camera, Loader2, Mic, Pencil, Send } from "lucide-react";
 import InstallPrompt from "@/components/mum/InstallPrompt";
 import Onboarding from "@/components/mum/Onboarding";
 import { useLanguage, type TranslationKey } from "@/lib/i18n";
@@ -173,6 +173,14 @@ export default function MumHomePage() {
         >
           <Mic className="h-7 w-7 text-biru-tua" aria-hidden="true" />
           {t("voice_add")}
+        </Link>
+
+        <Link
+          href="/manual-add"
+          className={`flex min-h-14 w-full items-center justify-center gap-3 rounded-3xl bg-white px-6 text-lg font-medium text-teks ring-1 ring-teks/20 transition duration-150 hover:bg-biru-lembut/60 active:scale-[0.97] ${FOCUS_RING}`}
+        >
+          <Pencil className="h-7 w-7 text-biru-tua" aria-hidden="true" />
+          {t("manual_add")}
         </Link>
 
         {error && (
