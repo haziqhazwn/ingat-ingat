@@ -487,10 +487,7 @@ export default function VoiceAddPage() {
       <div className="space-y-3 rounded-3xl bg-biru-lembut p-6 text-center">
         <p className="type-label text-biru-tua">{t("example")}</p>
         <p className="text-2xl font-semibold text-biru-tua">
-          &quot;Duit kutu 200 setiap 5 haribulan&quot;
-        </p>
-        <p className="text-xl text-teks/80">
-          &quot;Derma masjid setiap Jumaat&quot;
+          &quot;Bayar Bill Umobile Postpaid RM50 pada 20 Disember 2026&quot;
         </p>
       </div>
 
