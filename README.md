@@ -44,18 +44,6 @@ family stays in the loop.
   reminders and photo deletion (privacy)
 - 📱 **PWA** — installable on Android Chrome home screens
 
-## Screenshots
-
-| Screen | Description |
-| --- | --- |
-| Home (mum) | Big "Ambil Gambar" camera button, next bill card |
-| Result | Photo + simple explanation cards, Dengar / Simpan / Betulkan |
-| List | Bills grouped by status with Sudah bayar buttons |
-| Dashboard (family) | Lewat / Akan datang / Sudah bayar sections |
-| Connect | Telegram deep link + QR code per family member |
-
-_Screenshots to be added: place PNGs in `docs/screenshots/` and reference them here._
-
 ## Tech stack
 
 - [Next.js 16](https://nextjs.org) (App Router, Turbopack, TypeScript)
